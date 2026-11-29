@@ -9,6 +9,7 @@
 	"icon": "clock",
 	"attributes": {
 		"displayMode": { "type": "string", "default": "countdown" },
+		"dateFormat": { "type": "string", "default": "date" },
 		"categoryId": { "type": "number", "default": 0 },
 		"tagId": { "type": "number", "default": 0 },
 		"locationId": { "type": "number", "default": 0 }

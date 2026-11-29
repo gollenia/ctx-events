@@ -1,5 +1,5 @@
 declare module '@events/i18n' {
-	export function formatDate(date: string): string;
+	export function formatDate(date: string, format?: Intl.DateTimeFormatOptions): string;
 	export function formatDateRange(start: string, end: string): string;
 	export function formatTime(date: string): string;
 	export function formatTimeRange(start: string, end: string): string;

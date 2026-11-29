@@ -5,7 +5,7 @@ import { store as coreStore } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import metadata from './block.json';
-import Countdown from './Countdown';
+import Countdown, { formatCountdownDate } from './Countdown';
 import type { CountdownAttributes } from './types';
 
 type Term = { id: number; name: string };
@@ -29,6 +29,9 @@ function Edit({ attributes, setAttributes }: Props) {
 					{ label: __('Countdown', 'ctx-events'), value: 'countdown' },
 					{ label: __('Date only', 'ctx-events'), value: 'date' },
 				]} onChange={(value) => setAttributes({ displayMode: value as CountdownAttributes['displayMode'] })} />
+				{attributes.displayMode === 'date' && <SelectControl label={__('Date format', 'ctx-events')} value={attributes.dateFormat || 'date'} options={(['date', 'dateTime', 'dateNoYear', 'dateTimeNoYear'] as const).map((value) => ({
+					label: formatCountdownDate('2026-01-25T12:00:00', value), value,
+				}))} onChange={(value) => setAttributes({ dateFormat: value as CountdownAttributes['dateFormat'] })} />}
 			</PanelBody>
 			<PanelBody title={__('Selection', 'ctx-events')} initialOpen>
 				<SelectControl label={__('Category', 'ctx-events')} value={String(attributes.categoryId)} options={[

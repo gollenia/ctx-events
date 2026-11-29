@@ -1,8 +1,16 @@
 import { useEffect, useState } from '@wordpress/element';
-import { __, _n } from '@wordpress/i18n';
-import { formatDate } from '@events/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
+import { formatDate, formatTime } from '@events/i18n';
 import type { CountdownAttributes } from './types';
 import { useNextEvent } from './useNextEvent';
+
+export function formatCountdownDate(start: string, format: CountdownAttributes['dateFormat'] = 'date'): string {
+	const noYear = format === 'dateNoYear' || format === 'dateTimeNoYear';
+	const date = formatDate(start, noYear ? { month: 'long', day: 'numeric' } : undefined);
+	return format === 'dateTime' || format === 'dateTimeNoYear'
+		? sprintf(__('%1$s at %2$s', 'ctx-events'), date, formatTime(start))
+		: date;
+}
 
 function LiveCountdown({ start }: { start: string }) {
 	const [now, setNow] = useState(() => Date.now());
@@ -26,6 +34,6 @@ export default function Countdown({ attributes }: { attributes: CountdownAttribu
 	if (result.status === 'error') return <span>{__('The event search failed.', 'ctx-events')}</span>;
 	if (!result.start) return <span>{__('No matching events found.', 'ctx-events')}</span>;
 	return attributes.displayMode === 'date'
-		? <time dateTime={result.start}>{formatDate(result.start)}</time>
+		? <time dateTime={result.start}>{formatCountdownDate(result.start, attributes.dateFormat)}</time>
 		: <LiveCountdown start={result.start} />;
 }
