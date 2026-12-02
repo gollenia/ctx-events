@@ -9,6 +9,7 @@ import {
 } from '@wordpress/components';
 import { useEntityProp } from '@wordpress/core-data';
 import { __ } from '@wordpress/i18n';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import { generateCouponCode } from './generateCouponCode';
 
 type CouponMeta = {
@@ -68,13 +69,21 @@ export default function Edit(props: EditProps) {
 		'meta',
 	);
 
-	console.log('meta', meta);
-
 	const blockProps = useBlockProps({
 		className: 'coupon-edit',
 	});
 
 	const discountType = meta?._type ?? 'percent';
+	const [discountInput, setDiscountInput] = useState(() =>
+		formatDiscountValue(meta?._value, discountType),
+	);
+	const editingDiscount = useRef(false);
+
+	useEffect(() => {
+		if (!editingDiscount.current) {
+			setDiscountInput(formatDiscountValue(meta?._value, discountType));
+		}
+	}, [meta?._value, discountType]);
 
 	return (
 		<div {...blockProps}>
@@ -158,14 +167,22 @@ export default function Edit(props: EditProps) {
 					<FlexBlock>
 						<TextControl
 							label={__('Discount Amount', 'ctx-events')}
-							type="number"
+							type={discountType === 'fixed' ? 'text' : 'number'}
+							inputMode={discountType === 'fixed' ? 'decimal' : 'numeric'}
 							max={discountType === 'percent' ? 100 : undefined}
 							min={0}
 							__next40pxDefaultSize
 							placeholder={discountType === 'percent' ? '0' : '0.00'}
 							step={discountType === 'percent' ? 1 : 0.01}
-							value={formatDiscountValue(meta?._value, discountType)}
+							value={discountInput}
+							onFocus={() => { editingDiscount.current = true; }}
+							onBlur={() => {
+								editingDiscount.current = false;
+								setDiscountInput(formatDiscountValue(toDiscountValue(discountInput, discountType), discountType));
+							}}
 							onChange={(value) => {
+								if (discountType === 'fixed' && !/^\d*(?:[.,]\d{0,2})?$/.test(value)) return;
+								setDiscountInput(value);
 								setMeta({
 									...meta,
 									_value: toDiscountValue(value, discountType),
