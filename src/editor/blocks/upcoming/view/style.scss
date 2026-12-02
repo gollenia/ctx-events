@@ -6,10 +6,18 @@
 	display: flex;
 	flex-direction: column;
 
-	img {
+	&__image {
+		display: block;
 		width: 100%;
 		aspect-ratio: 16 / 9;
-		object-fit: cover;
+		overflow: hidden;
+
+		img {
+			display: block;
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+		}
 	}
 
 	h2,
