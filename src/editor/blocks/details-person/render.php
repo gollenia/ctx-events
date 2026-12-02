@@ -49,7 +49,7 @@ $linkIcon = match ($linkTo) {
 		<?php endif; ?>
 	</div>
 	<div class="event-details-text">
-		<h4 class="event-details-title"><?= esc_html($attributes['description'] ?: __('Speaker', 'ctx-events')) ?></h4>
+		<h4 class="event-details-title"><?= esc_html($attributes['description'] ?: __('Responsible', 'ctx-events')) ?></h4>
 		<div class="event-details-data"><?= esc_html($displayName) ?></div>
 	</div>
 	<?php if (($attributes['showLink'] ?? false) && $url) : ?>

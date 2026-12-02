@@ -174,6 +174,7 @@ final readonly class SendBookingEmails implements BookingEmailTrigger
             $context->event,
             $recipientConfig,
             $eventMailSettings->sendAdminMailsToResponsible,
+            $eventMailSettings->adminMailsOnlyToResponsible,
         );
     }
 

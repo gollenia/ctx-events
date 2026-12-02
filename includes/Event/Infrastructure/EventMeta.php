@@ -14,6 +14,7 @@ class EventMeta extends MetaData
     public const MAXIMUM_AGE       = '_maximum_age';
     public const PERSON_ID         = '_person_id';
     public const MAIL_TO_RESPONSIBLE = '_mail_to_responsible';
+    public const MAIL_ONLY_RESPONSIBLE = '_mail_only_responsible';
     public const RESPONSIBLE_AS_REPLY = '_responsible_as_reply';
     public const LOCATION_ID       = '_location_id';
     public const EVENT_START       = '_event_start';
@@ -94,6 +95,7 @@ class EventMeta extends MetaData
             'type'              => 'integer',
         ],
         self::MAIL_TO_RESPONSIBLE => ['type' => 'boolean', 'default' => false],
+        self::MAIL_ONLY_RESPONSIBLE => ['type' => 'boolean', 'default' => false],
         self::RESPONSIBLE_AS_REPLY => ['type' => 'boolean', 'default' => false],
         self::LOCATION_ID         => ['type' => 'integer'],
         self::EVENT_START      => ['type' => 'string'],

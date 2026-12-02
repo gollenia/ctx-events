@@ -132,6 +132,15 @@ final readonly class DefaultEmailTemplatePresetProvider implements EmailTemplate
                 body: __('A new booking was received and requires manual confirmation or offline payment handling.', 'ctx-events'),
             ),
             EmailTemplatePreset::create(
+                key: EmailTemplateKey::ADMIN_BOOKING_CONFIRMED_MANUAL,
+                label: __('Admin: booking confirmed manually', 'ctx-events'),
+                description: __('Sent to admins when a booking is manually confirmed.', 'ctx-events'),
+                trigger: EmailTrigger::BOOKING_CONFIRMED_MANUAL,
+                target: EmailTarget::ADMIN,
+                subject: __('A booking was confirmed manually', 'ctx-events'),
+                body: __('Booking {{booking.reference}} for {{event.name}} was confirmed manually.', 'ctx-events'),
+            ),
+            EmailTemplatePreset::create(
                 key: EmailTemplateKey::ADMIN_BOOKING_CREATED_ONLINE,
                 label: __('Admin: booking created online', 'ctx-events'),
                 description: __('Sent to admins when a new online booking was created.', 'ctx-events'),

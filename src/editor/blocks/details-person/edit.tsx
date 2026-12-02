@@ -122,7 +122,7 @@ const edit = (props: DetailBlockProps<DetailsPersonAttributes>) => {
 					<RichText
 						tagName="h4"
 						className="event-details-title description-editable"
-						placeholder={__('Person', 'ctx-events')}
+						placeholder={__('Responsible', 'ctx-events')}
 						value={description}
 						onChange={(value) => {
 							setAttributes({ description: value });

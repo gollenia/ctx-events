@@ -16,6 +16,7 @@ final class WpEventMailSettingsProvider implements EventMailSettingsProvider
         return new EventMailSettings(
             sendAdminMailsToResponsible: $this->getBool($eventId, EventMeta::MAIL_TO_RESPONSIBLE),
             responsibleAsReplyTo: $this->getBool($eventId, EventMeta::RESPONSIBLE_AS_REPLY),
+            adminMailsOnlyToResponsible: $this->getBool($eventId, EventMeta::MAIL_ONLY_RESPONSIBLE),
         );
     }
 

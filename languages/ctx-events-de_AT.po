@@ -5556,3 +5556,47 @@ msgstr "Beim Mailversand ist ein Fehler aufgetreten"
 #: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:89
 msgid "mail could not be sent"
 msgstr "Die E-Mail konnte nicht gesendet werden"
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "Admin: booking confirmed manually"
+msgstr "Admin: Buchung manuell bestätigt"
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "Sent to admins when a booking is manually confirmed."
+msgstr "Wird an Administratoren gesendet, wenn eine Buchung manuell bestätigt wird."
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "A booking was confirmed manually"
+msgstr "Eine Buchung wurde manuell bestätigt"
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "Booking {{booking.reference}} for {{event.name}} was confirmed manually."
+msgstr "Die Buchung {{booking.reference}} für {{event.name}} wurde manuell bestätigt."
+
+#: build/editor.js:1
+msgid "Send admin emails to"
+msgstr "Admin-Mails senden an"
+
+#: build/editor.js:1
+msgid "Standard recipients are configured in each email template."
+msgstr "Die Standardempfänger werden in der jeweiligen Mail-Vorlage festgelegt."
+
+#: build/editor.js:1
+msgid "Standard recipients"
+msgstr "Standardempfänger"
+
+#: build/editor.js:1
+msgid "Standard recipients and responsible person"
+msgstr "Standardempfänger und Verantwortliche"
+
+#: build/editor.js:1
+msgid "Only responsible person"
+msgstr "Nur Verantwortliche"
+
+#: build/editor.js:1
+msgid "Select a responsible person with an email address to receive admin emails."
+msgstr "Wähle eine verantwortliche Person mit E-Mail-Adresse aus, damit sie Admin-Mails erhält."
+
+#: build/editor.js:1
+msgid "Use responsible person as Reply-To"
+msgstr "Verantwortlichen als Reply-To angeben"

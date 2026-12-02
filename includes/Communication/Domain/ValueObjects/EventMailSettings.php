@@ -9,6 +9,7 @@ final readonly class EventMailSettings
     public function __construct(
         public bool $sendAdminMailsToResponsible = false,
         public bool $responsibleAsReplyTo = false,
+        public bool $adminMailsOnlyToResponsible = false,
     ) {
     }
 }

@@ -3,6 +3,7 @@ import {
 	ComboboxControl,
 	Flex,
 	Icon,
+	SelectControl,
 	TextControl,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
@@ -24,6 +25,7 @@ type PersonRecord = {
 	};
 	meta?: {
 		thumbnail?: string;
+		_person_email?: string;
 	} & PersonNameMeta;
 	_embedded?: {
 		'wp:featuredmedia'?: Array<{
@@ -46,6 +48,18 @@ const PeopleSelector = () => {
 
 	const [rawMeta, setMeta] = useEntityProp('postType', postType, 'meta');
 	const meta = (rawMeta ?? {}) as EventMeta;
+	const personId = Number(meta._person_id) || 0;
+	const { person, personLoaded } = useSelect((select) => {
+		if (!personId) return { person: null, personLoaded: true };
+		const store = select(coreStore);
+		return {
+			person: store.getEntityRecord('postType', 'ctx-event-person', personId) as PersonRecord | null,
+			personLoaded: store.hasFinishedResolution('getEntityRecord', ['postType', 'ctx-event-person', personId]),
+		};
+	}, [personId]);
+	const mailMode = meta._mail_only_responsible
+		? 'only'
+		: meta._mail_to_responsible ? 'also' : 'standard';
 
 	const personList = useSelect((select) => {
 		const { getEntityRecords } = select(coreStore);
@@ -69,8 +83,6 @@ const PeopleSelector = () => {
 	if (!['ctx-event', 'ctx-event-recurring'].includes(postType)) {
 		return null;
 	}
-
-	console.log(meta)
 
 	return (
 		<PluginDocumentSettingPanel
@@ -127,23 +139,34 @@ const PeopleSelector = () => {
 					}}
 				/>
 
-				<CheckboxControl
-					label={__('Send admin mails to responsible', 'ctx-events')}
-					checked={Boolean(meta._mail_to_responsible)}
-					onChange={(value) => {
-						setMeta({ _mail_to_responsible: value });
-					}}
+				{postType === 'ctx-event' && <>
+				<SelectControl
+					label={__('Send admin emails to', 'ctx-events')}
+					help={__('Standard recipients are configured in each email template.', 'ctx-events')}
+					value={mailMode}
+					options={[
+						{ value: 'standard', label: __('Standard recipients', 'ctx-events') },
+						{ value: 'also', label: __('Standard recipients and responsible person', 'ctx-events') },
+						{ value: 'only', label: __('Only responsible person', 'ctx-events') },
+					]}
+					onChange={(value) => setMeta({
+						_mail_to_responsible: value === 'also',
+						_mail_only_responsible: value === 'only',
+					})}
 					__nextHasNoMarginBottom
 				/>
-
+				{mailMode === 'only' && personLoaded && !person?.meta?._person_email?.trim() && (
+					<p role="alert">{__('Select a responsible person with an email address to receive admin emails.', 'ctx-events')}</p>
+				)}
 				<CheckboxControl
-					label={__('Responsible person as Reply-To', 'ctx-events')}
+					label={__('Use responsible person as Reply-To', 'ctx-events')}
 					checked={Boolean(meta._responsible_as_reply)}
 					onChange={(value) => {
 						setMeta({ _responsible_as_reply: value });
 					}}
 					__nextHasNoMarginBottom
 				/>
+				</>}
 
 				<TextControl
 					__next40pxDefaultSize

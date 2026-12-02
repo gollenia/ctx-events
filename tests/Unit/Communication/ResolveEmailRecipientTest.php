@@ -83,6 +83,28 @@ test('returns null when admin recipient source is not defined yet', function () 
     expect($resolver->execute(EmailTarget::ADMIN, $booking))->toBeNull();
 });
 
+test('only sends admin mail to the responsible person when requested', function () {
+    $event = FakeEventFactory::create(44);
+    $person = new Person(
+        id: $event->personId ?? PersonId::from(100),
+        status: Status::Draft,
+        givenName: 'Grace',
+        familyName: 'Hopper',
+        email: Email::tryFrom('speaker@example.com'),
+    );
+    $booking = testBooking($event->id->toInt());
+    $config = new AdminEmailRecipientConfig(true, true, true, true, ['other@example.com']);
+    $resolver = new ResolveEmailRecipient(FakeEventRepository::one($event), new FakePersonRepository($person), new FakeBookingOptions());
+
+    $recipients = $resolver->executeMany(EmailTarget::ADMIN, $booking, $event, $config, false, true);
+    expect(array_map(static fn (Email $email): string => $email->toString(), $recipients))->toBe(['speaker@example.com']);
+
+    $missing = new ResolveEmailRecipient(FakeEventRepository::one($event), new FakePersonRepository(), new FakeBookingOptions());
+    expect($missing->executeMany(EmailTarget::ADMIN, $booking, $event, $config, false, true))->toBe([])
+        ->and($missing->executeMany(EmailTarget::CUSTOMER, $booking, $event, $config, false, true)[0]->toString())
+        ->toBe('customer@example.com');
+});
+
 test('resolves configured admin recipients and deduplicates them', function () {
     $event = FakeEventFactory::create(43);
     $personId = $event->personId ?? PersonId::from(100);

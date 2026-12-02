@@ -41,6 +41,7 @@ final readonly class ResolveEmailRecipient
         ?Event $event = null,
         ?AdminEmailRecipientConfig $config = null,
         bool $sendToResponsible = false,
+        bool $onlyResponsible = false,
     ): array
     {
         if ($target !== EmailTarget::ADMIN) {
@@ -50,6 +51,10 @@ final readonly class ResolveEmailRecipient
         }
 
         $event ??= $this->eventRepository->find($booking->eventId);
+        if ($onlyResponsible) {
+            $person = $this->getResponsiblePersonEmail($event);
+            return $person instanceof Email ? [$person] : [];
+        }
         $config ??= AdminEmailRecipientConfig::defaultsFor($target);
         $recipients = [];
 

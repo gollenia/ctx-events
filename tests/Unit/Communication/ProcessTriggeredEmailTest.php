@@ -76,6 +76,64 @@ function makeTriggeredEmailProcessor(
     );
 }
 
+test('sends customer and admin emails when a booking is manually confirmed', function () {
+    $event = FakeEventFactory::create(209);
+    $bookingRepository = FakeBookingRepository::empty();
+    $bookingId = $bookingRepository->save(FakeMailBookingFactory::create($event->id));
+    $emailSender = new FakeEmailSender();
+    $processor = makeTriggeredEmailProcessor(
+        $bookingRepository,
+        FakeEventRepository::one($event),
+        FakeAttendeeRepository::empty(),
+        FakeTransactionRepository::empty(),
+        $emailSender,
+        new FakeEmailTemplateOverrideStore([
+            EmailTemplateKey::ADMIN_BOOKING_CONFIRMED_MANUAL->value => [
+                'recipientConfig' => ['sendToBookingAdmin' => true, 'sendToWpAdmin' => false],
+            ],
+        ]),
+        bookingOptions: new FakeBookingOptions(adminNotificationEmail: Email::tryFrom('admin@example.com')),
+    );
+
+    $result = $processor->trigger(EmailTrigger::BOOKING_CONFIRMED_MANUAL, $bookingId);
+
+    expect($result->deliveries)->toHaveCount(2)
+        ->and(array_map(static fn ($email) => $email->to->toString(), $emailSender->sentEmails))
+        ->toBe(['booking@example.test', 'admin@example.com'])
+        ->and($result->deliveries[1]->key)->toBe(EmailTemplateKey::ADMIN_BOOKING_CONFIRMED_MANUAL)
+        ->and($result->deliveries[1]->status)->toBe(BookingEmailDeliveryResult::STATUS_SENT);
+});
+
+test('only sends admin mail to the responsible person when the event requires it', function () {
+    $event = FakeEventFactory::create(208);
+    $bookingRepository = FakeBookingRepository::empty();
+    $bookingId = $bookingRepository->save(FakeMailBookingFactory::create($event->id));
+    $person = new Person(
+        id: $event->personId ?? PersonId::from(1),
+        status: \Contexis\Events\Shared\Domain\ValueObjects\Status::Published,
+        givenName: 'Alex', familyName: 'Example',
+        email: Email::tryFrom('responsible@example.com'),
+    );
+    $emailSender = new FakeEmailSender();
+    $processor = makeTriggeredEmailProcessor(
+        $bookingRepository, FakeEventRepository::one($event), FakeAttendeeRepository::empty(),
+        FakeTransactionRepository::empty(), $emailSender,
+        new FakeEmailTemplateOverrideStore([
+            EmailTemplateKey::ADMIN_BOOKING_CONFIRMED_MANUAL->value => [
+                'recipientConfig' => ['customRecipients' => ['other@example.com']],
+            ],
+        ]),
+        personRepository: new FakePersonRepository($person),
+        eventMailSettingsProvider: new FakeEventMailSettingsProvider([
+            $event->id->toInt() => new EventMailSettings(adminMailsOnlyToResponsible: true),
+        ]),
+    );
+
+    $processor->trigger(EmailTrigger::BOOKING_CONFIRMED_MANUAL, $bookingId);
+    expect(array_map(static fn ($email) => $email->to->toString(), $emailSender->sentEmails))
+        ->toBe(['booking@example.test', 'responsible@example.com']);
+});
+
 test('sends the customer mail and skips unresolved admin mail for pending manual bookings', function () {
     $event = FakeEventFactory::create(210);
     $bookingRepository = FakeBookingRepository::empty();

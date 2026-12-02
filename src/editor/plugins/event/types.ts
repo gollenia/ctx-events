@@ -6,6 +6,7 @@ export type EventMeta = {
 	_location_id?: number | string;
 	_person_id?: number | string | number[];
 	_mail_to_responsible?: boolean | number;
+	_mail_only_responsible?: boolean | number;
 	_responsible_as_reply?: boolean | number;
 	_event_audience?: string;
 	_minimum_age?: number | string;
