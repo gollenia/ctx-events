@@ -24,6 +24,7 @@ use Contexis\Events\Booking\Domain\ValueObjects\RegistrationData;
 use Contexis\Events\Event\Application\Service\CheckTicketAvailibility;
 use Contexis\Events\Event\Domain\EventRepository;
 use Contexis\Events\Form\Domain\FormRepository;
+use Contexis\Events\Form\Domain\BookingForm;
 use Contexis\Events\Form\Domain\Fields\DateDetails;
 use Contexis\Events\Payment\Domain\Coupon;
 use Contexis\Events\Payment\Domain\CouponRepository;
@@ -52,7 +53,7 @@ final class CreateBooking
 		private CalculateBookingPrice $calculateBookingPrice,
 		private CouponRepository $couponRepository,
 		private BookingTokenValidator $tokenValidator,
-		private ?FormRepository $formRepository = null,
+		private FormRepository $formRepository,
     ) {}
 
     public function execute(CreateBookingRequest $request): CreateBookingResponse
@@ -79,6 +80,11 @@ final class CreateBooking
 
         if (!$decision->allowed) {
             throw new \DomainException('Event is not bookable: ' . $decision->reason->name);
+        }
+
+        $bookingFormId = $event->forms?->bookingForm;
+        if ($bookingFormId === null || !$this->formRepository->find($bookingFormId) instanceof BookingForm) {
+            throw new \DomainException('A registration form is required for booking.');
         }
 
         $availableTickets = $event->tickets;
@@ -198,7 +204,7 @@ final class CreateBooking
      */
     private function validateAttendeeAgeLimits(array $attendees, \Contexis\Events\Event\Domain\Event $event): array
     {
-        if ($this->formRepository === null || $event->forms?->attendeeForm === null) {
+        if ($event->forms?->attendeeForm === null) {
             return $attendees;
         }
 

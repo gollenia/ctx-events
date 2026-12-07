@@ -155,13 +155,13 @@ final readonly class Event
 			return BookingDecision::deny(BookingDenyReason::DISABLED);
 		}
 
+		if ($this->forms?->hasBookingForm() !== true) {
+			return BookingDecision::deny(BookingDenyReason::FORM_ERROR);
+		}
+
 		if ($this->tickets === null) {
 			return BookingDecision::deny(BookingDenyReason::NO_TICKETS);
 		}
-		if ($this->bookingPolicy === null) {
-			return BookingDecision::deny(BookingDenyReason::DISABLED);
-		}
-
 		if ($this->getFreeSpaces($now, $map) === 0) {
 			return BookingDecision::deny(BookingDenyReason::SOLD_OUT);
 		}

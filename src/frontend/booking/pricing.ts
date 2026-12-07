@@ -35,3 +35,14 @@ export function calculateCouponDiscount(
 
 	return Math.min(total, Math.max(0, coupon.discountValue));
 }
+
+export function calculateAmountDue(
+	total: number,
+	coupon: CouponCheckResult | null | undefined,
+	donationAmount: number,
+): number {
+	return (
+		Math.max(0, total - calculateCouponDiscount(total, coupon)) +
+		Math.max(0, donationAmount)
+	);
+}

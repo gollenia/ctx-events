@@ -142,3 +142,57 @@ test('prepare booking supports enabled bookings without overall capacity', funct
     expect($response->tickets->count())->toBeGreaterThan(0);
     expect($response->token)->toBe('token-prepare-booking-null-capacity');
 });
+
+test('a missing registration form prevents booking preparation and does not issue a token', function (bool $selected) {
+    $event = FakeEventFactory::create(79, $selected ? [] : ['_booking_form' => 0]);
+    $forms = FakeFormRepository::empty();
+    $bookings = FakeBookingRepository::empty();
+    $policy = Mockery::mock(EventPolicy::class);
+    $policy->shouldReceive('userCanView')->once()->andReturn(true);
+    $clock = Mockery::mock(Clock::class);
+    $clock->shouldReceive('now')->once()->andReturn(new DateTimeImmutable('2026-03-04 10:00:00'));
+    $tokenStore = Mockery::mock(BookingTokenStore::class);
+    $tokenStore->shouldNotReceive('save');
+
+    $useCase = new PrepareBooking(
+        eventRepository: FakeEventRepository::one($event),
+        bookingRepository: $bookings,
+        gatewayRepository: FakeGatewayRepository::withActiveGateway(),
+        eventPolicy: $policy,
+        formRepository: $forms,
+        issueBookingToken: new IssueBookingToken($tokenStore, Mockery::mock(TokenGenerator::class), Mockery::mock(SessionHashResolver::class)),
+        prepareBookingTicketLimits: new PrepareBookingTicketLimits(),
+        bookingOptions: new FakeBookingOptions(),
+        clock: $clock,
+    );
+
+    expect(fn () => $useCase->execute($event->id->toInt(), new UserContext(0, false, false, false)))
+        ->toThrow(DomainException::class, 'A registration form is required for booking.');
+})->with([false, true]);
+
+test('events without a registration form are not bookable in the event summary', function () {
+    $event = FakeEventFactory::create(80, ['_booking_form' => 0]);
+    $summary = \Contexis\Events\Event\Application\DTOs\EventBookingSummary::fromEvent(
+        $event,
+        new DateTimeImmutable('2026-03-04 10:00:00'),
+        true,
+        \Contexis\Events\Booking\Domain\ValueObjects\TicketBookingsMap::empty(),
+    );
+
+    expect($summary->isBookable)->toBeFalse()
+        ->and($summary->denyReason)->toBe(\Contexis\Events\Event\Domain\Enums\BookingDenyReason::FORM_ERROR);
+});
+
+test('events with an unavailable registration form are not bookable in the event summary', function () {
+    $event = FakeEventFactory::create(81);
+    $summary = \Contexis\Events\Event\Application\DTOs\EventBookingSummary::fromEvent(
+        $event,
+        new DateTimeImmutable('2026-03-04 10:00:00'),
+        true,
+        \Contexis\Events\Booking\Domain\ValueObjects\TicketBookingsMap::empty(),
+        bookingFormAvailable: false,
+    );
+
+    expect($summary->isBookable)->toBeFalse()
+        ->and($summary->denyReason)->toBe(\Contexis\Events\Event\Domain\Enums\BookingDenyReason::FORM_ERROR);
+});

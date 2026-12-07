@@ -49,6 +49,7 @@ function makeCreateBookingUseCase(
     ?FakeGatewayRepository $gatewayRepository = null,
     ?FakeBookingEmailTrigger $bookingEmailTrigger = null,
     ?FakeBookingReferenceSettingsProvider $bookingReferenceSettingsProvider = null,
+    ?\Contexis\Events\Form\Domain\FormRepository $formRepository = null,
 ): CreateBooking {
     $sessionHashResolver = Mockery::mock(SessionHashResolver::class);
     $sessionHashResolver->allows('resolve')->andReturn($sessionHash);
@@ -67,6 +68,15 @@ function makeCreateBookingUseCase(
     $clock = Mockery::mock(Clock::class);
     $clock->allows('now')->andReturn(bookingTestNow());
 
+    if ($formRepository === null) {
+        $formRepository = Mockery::mock(\Contexis\Events\Form\Domain\FormRepository::class);
+        $formRepository->allows('find')->andReturnUsing(static function ($id) {
+            $forms = \Tests\Support\FakeFormRepository::empty();
+            $forms->ensureBookingForm($id);
+            return $forms->find($id);
+        });
+    }
+
     return new CreateBooking(
         bookingRepository: $bookingRepository,
         attendeeRepository: $attendeeRepository,
@@ -83,6 +93,7 @@ function makeCreateBookingUseCase(
         calculateBookingPrice: new CalculateBookingPrice(),
         couponRepository: $couponRepository,
         tokenValidator: new BookingTokenValidator($tokenStore, $sessionHashResolver),
+        formRepository: $formRepository,
     );
 }
 
@@ -124,6 +135,27 @@ function registrationPayload(): array
         'last_name' => 'Muster',
     ];
 }
+
+test('booking cannot be created without an available registration form', function (bool $selected) {
+    $event = FakeEventFactory::create(905, $selected ? [] : ['_booking_form' => 0]);
+    $bookings = FakeBookingRepository::empty();
+    $useCase = makeCreateBookingUseCase(
+        FakeEventRepository::one($event),
+        $bookings,
+        FakeTokenStore::withToken(tokenFor($event->id->toInt())),
+        formRepository: \Tests\Support\FakeFormRepository::empty(),
+    );
+    $request = new CreateBookingRequest(
+        eventId: $event->id,
+        registration: registrationPayload(),
+        attendees: attendeePayload('ticket-1'),
+        gateway: 'offline',
+        consent: true,
+        token: 'valid-token',
+    );
+
+    expect(fn () => $useCase->execute($request))->toThrow(DomainException::class);
+})->with([false, true]);
 
 // ===========================================================================
 // Token validation

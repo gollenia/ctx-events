@@ -13,6 +13,7 @@ use Contexis\Events\Event\Domain\Enums\BookingDenyReason;
 use Contexis\Events\Event\Domain\EventRepository;
 use Contexis\Events\Event\Domain\TicketCollection;
 use Contexis\Events\Event\Domain\ValueObjects\EventId;
+use Contexis\Events\Form\Domain\BookingForm;
 use Contexis\Events\Payment\Domain\GatewayRepository;
 use Contexis\Events\Shared\Application\ValueObjects\UserContext;
 use Contexis\Events\Shared\Domain\Contracts\Clock;
@@ -54,10 +55,20 @@ final class PrepareBooking
             throw new DomainException('Booking period has ended');
         }
 
+        if ($event->forms?->hasBookingForm() !== true || $event->forms->bookingForm === null) {
+            throw new DomainException('A registration form is required for booking.');
+        }
+
+        $bookingForm = $this->formRepository->find($event->forms->bookingForm);
+        if (!$bookingForm instanceof BookingForm) {
+            throw new DomainException('A registration form is required for booking.');
+        }
+
         $tickets = $event->tickets?->getBookableTickets($ticketBookingsMap, $now) ?? TicketCollection::empty();
         $ticketDtos = $this->prepareBookingTicketLimits->map($tickets, $ticketBookingsMap, $event->overallCapacity);
-        $bookingForm = $this->formRepository->find($event->forms->bookingForm);
-        $attendeeForm = $this->formRepository->find($event->forms->attendeeForm);
+        $attendeeForm = $event->forms->attendeeForm !== null && $event->forms->attendeeForm->toInt() > 0
+            ? $this->formRepository->find($event->forms->attendeeForm)
+            : null;
         $availableGateways = $this->gatewayRepository->findActive();
 
 		if($availableGateways->isEmpty() && $tickets->getLowestAvailablePrice($now)?->toInt() > 0) {

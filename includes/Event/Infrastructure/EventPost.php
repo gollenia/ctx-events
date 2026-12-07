@@ -16,7 +16,7 @@ class EventPost extends PostType implements HasTaxonomies, HasMetaData, HasPatte
 {
     public const POST_TYPE = "ctx-event";
     public const CATEGORIES = 'ctx-event-categories';
-    private const REWRITE_RULES_VERSION = '1';
+    private const REWRITE_RULES_VERSION = '2';
     private const REWRITE_RULES_OPTION = 'ctx_events_event_rewrite_rules_version';
     
 	public function __construct(
@@ -67,7 +67,7 @@ class EventPost extends PostType implements HasTaxonomies, HasMetaData, HasPatte
             'exclude_from_search' => false,
             'publicly_queryable' => true,
             'rewrite' => ['slug' => $this->getSlug(), 'with_front' => false],
-            'has_archive' => true,
+            'has_archive' => false,
             'supports' => ['title','editor','excerpt','thumbnail','author','custom-fields'],
 			'template' => $this->editorTemplateProvider->get(),
             'label' => __('Events', 'ctx-events'),

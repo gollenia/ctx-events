@@ -112,6 +112,10 @@ const freeBookingData = createBookingData({
 	ticketId: 'free-ticket',
 	ticketName: 'Community Ticket',
 	priceAmountCents: 0,
+	gateways: [
+		{ id: 'manual', title: 'Bank Transfer' },
+		{ id: 'card', title: 'Credit Card' },
+	],
 });
 
 const paidBookingData = createBookingData({
@@ -365,12 +369,43 @@ test.describe('booking app', () => {
 		await fillRegistration(page);
 
 		await expect(page.getByText('Confirm booking')).toBeVisible();
+		await expect(page.getByTestId('booking-payment-gateways')).toHaveCount(0);
 		await page.locator('input[name="privacy-consent"]').check();
 		await page.getByTestId('booking-submit').click();
 
 		await expect(page.getByTestId('booking-section-success')).toBeVisible();
 		await expect(page.getByText('Booking confirmed!')).toBeVisible();
 		await expect(page.getByText('FREE-12345')).toBeVisible();
+	});
+
+	test('shows payment methods when a contribution is added to a free booking', async ({ page }) => {
+		const data = { ...freeBookingData, donationEnabled: true, donationAdvertisement: 'Support this event.' };
+		await page.route('**/wp-json/events/v3/events/*/prepare-booking**', (route) => route.fulfill({ status: 200, json: data }));
+		await openBooking(page, FREE_POST_ID);
+		await selectTicket(page, 'free-ticket');
+		await fillRegistration(page);
+		await expect(page.getByTestId('booking-payment-gateways')).toHaveCount(0);
+		await page.getByRole('button', { name: 'Add contribution' }).click();
+		await page.locator('input[name="donation-amount"]').fill('10');
+		await page.getByRole('button', { name: 'Apply contribution' }).click();
+		await expect(page.getByTestId('booking-payment-gateways')).toBeVisible();
+		await page.getByRole('button', { name: 'Remove contribution' }).click();
+		await expect(page.getByTestId('booking-payment-gateways')).toHaveCount(0);
+	});
+
+	test('hides payment methods when a coupon covers the entire booking', async ({ page }) => {
+		await page.route('**/wp-json/events/v3/coupons/check**', (route) => route.fulfill({
+			status: 200,
+			json: { name: 'FREE', discount_type: 'percent', discount_value: 100, discount_amount: 4900 },
+		}));
+		await openBooking(page, PAID_POST_ID);
+		await selectTicket(page, 'paid-ticket');
+		await fillAttendees(page);
+		await fillRegistration(page);
+		await expect(page.getByTestId('booking-payment-gateways')).toBeVisible();
+		await applyCoupon(page, 'FREE');
+		await expect(page.getByTestId('booking-payment-gateways')).toHaveCount(0);
+		await expect(page.getByText('Confirm booking')).toBeVisible();
 	});
 
 	test('shows the paid booking flow with attendees and payment summary', async ({ page }) => {

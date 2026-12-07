@@ -1,6 +1,6 @@
 import { formatPrice } from '@events/i18n';
 import { __ } from '@wordpress/i18n';
-import { calculateBookingTotal, calculateCouponDiscount } from '../pricing';
+import { calculateAmountDue, calculateBookingTotal, calculateCouponDiscount } from '../pricing';
 import type { AttendeePayload, CouponCheckResult, TicketInfo } from '../types';
 
 type Props = {
@@ -28,8 +28,7 @@ export function PriceSummary({
 	const total = calculateBookingTotal(lines, attendees);
 	const discount = calculateCouponDiscount(total, coupon);
 	const normalizedDonationAmount = Math.max(0, donationAmount);
-	const totalAfterDiscount = Math.max(0, total - discount);
-	const finalTotal = totalAfterDiscount + normalizedDonationAmount;
+	const finalTotal = calculateAmountDue(total, coupon, normalizedDonationAmount);
 
 	return (
 		<div className="booking-price-summary" data-testid="booking-price-summary">

@@ -4,6 +4,7 @@ import { PluginSidebar, PluginSidebarMoreMenuItem } from '@wordpress/editor';
 import { __ } from '@wordpress/i18n';
 
 import BookingForms from './BookingSidebar/BookingForms';
+import BookingFormWarning from './BookingSidebar/BookingFormWarning';
 import BookingSpaces from './BookingSidebar/BookingSpaces';
 import EnableBooking from './BookingSidebar/EnableBooking';
 import MailSettings from './BookingSidebar/MailSettings';
@@ -54,6 +55,7 @@ const BookingSidebar = () => {
 				icon={icons.ticket}
 				title={__('Booking options', 'ctx-events')}
 			>
+				<BookingFormWarning meta={meta} />
 				<EnableBooking
 					meta={meta}
 					updateMeta={updateMeta}

@@ -1,6 +1,7 @@
 import { Accordion, AccordionSection } from '@contexis/wp-ui';
 import { __ } from '@wordpress/i18n';
 import { BookingSummarySlot } from './components/BookingSummarySlot';
+import { calculateAmountDue, calculateBookingTotal } from './pricing';
 import { SectionHeading } from './components/SectionHeading';
 import { AttendeeSection } from './sections/AttendeeSection';
 import { BookingFormSection } from './sections/BookingFormSection';
@@ -74,13 +75,14 @@ function getPaymentSectionTitle(
 	data: BookingData,
 	state: BookingState,
 ): string {
-	const hasPaidTickets = data.tickets.some(
-		(ticket) =>
-			ticket.price.amountCents > 0 &&
-			state.attendees.some((attendee) => attendee.ticket_id === ticket.id),
+	const total = calculateBookingTotal(data.tickets, state.attendees);
+	const amountDue = calculateAmountDue(
+		total,
+		state.couponCheckResult,
+		state.donationAmount,
 	);
 
-	return hasPaidTickets
+	return amountDue > 0
 		? __('Payment', 'ctx-events')
 		: __('Confirm booking', 'ctx-events');
 }

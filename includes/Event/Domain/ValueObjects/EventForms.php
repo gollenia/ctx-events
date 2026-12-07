@@ -16,7 +16,7 @@ final class EventForms
 
 	public function hasBookingForm(): bool
 	{
-		return $this->bookingForm !== null;
+		return $this->bookingForm !== null && $this->bookingForm->toInt() > 0;
 	}
 
 	public function hasAttendeeForm(): bool

@@ -29,9 +29,12 @@ final readonly class EventBookingSummary
 	) {
 	}
 
-	public static function fromEvent(Event $event, \DateTimeImmutable $now, bool $isPublic, TicketBookingsMap $map): self
+	public static function fromEvent(Event $event, \DateTimeImmutable $now, bool $isPublic, TicketBookingsMap $map, bool $bookingFormAvailable = true): self
 	{
 		$bookingDecision = $event->canBookAt($now, $map);
+		if ($bookingDecision->allowed && !$bookingFormAvailable) {
+			$bookingDecision = \Contexis\Events\Event\Domain\ValueObjects\BookingDecision::deny(BookingDenyReason::FORM_ERROR);
+		}
 		$priceRange = $event->tickets?->getPriceRange($now) ?? PriceRange::empty();
 		$freeSpaces = $event->getFreeSpaces($now, $map);
 		$canSeeSpaces = !$isPublic || $event->eventViewConfig->showFreeSpaces($freeSpaces);

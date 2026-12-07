@@ -5600,3 +5600,7 @@ msgstr "Wähle eine verantwortliche Person mit E-Mail-Adresse aus, damit sie Adm
 #: build/editor.js:1
 msgid "Use responsible person as Reply-To"
 msgstr "Verantwortlichen als Reply-To angeben"
+
+#: src/editor/plugins/event/BookingSidebar/BookingFormWarning.tsx:1
+msgid "Bookings are unavailable. Select an existing registration form under Booking Forms."
+msgstr "Buchungen sind nicht möglich. Wähle unter Buchungsformulare ein vorhandenes Anmeldeformular aus."

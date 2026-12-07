@@ -4,6 +4,7 @@ import { __ } from '@wordpress/i18n';
 import { DonationAdvertisement } from '../components/DonationAdvertisement';
 import { PaymentGatewaySelect } from '../components/PaymentGatewaySelect';
 import { SectionFooter } from '../components/SectionFooter';
+import { calculateAmountDue, calculateBookingTotal } from '../pricing';
 import type {
 	AttendeePayload,
 	BookingData,
@@ -45,6 +46,12 @@ export function PaymentSection({
 	const [submitError, setSubmitError] = useState('');
 	const gateway = bookingState.gateway || (data.gateways[0]?.id ?? '');
 	const donationAmount = Math.max(0, bookingState.donationAmount || 0);
+	const total = calculateBookingTotal(data.tickets, bookingState.attendees);
+	const amountDue = calculateAmountDue(
+		total,
+		bookingState.couponCheckResult,
+		donationAmount,
+	);
 	const currency = data.tickets[0]?.price.currency ?? 'EUR';
 
 	async function handleSubmit() {
@@ -79,13 +86,15 @@ export function PaymentSection({
 			className="booking-section booking-section--payment"
 			data-testid="booking-section-payment"
 		>
-			<PaymentGatewaySelect
-				gateways={data.gateways}
-				selectedGateway={gateway}
-				onChange={(nextGateway) =>
-					onPaymentStateChange({ gateway: nextGateway })
-				}
-			/>
+			{amountDue > 0 && (
+				<PaymentGatewaySelect
+					gateways={data.gateways}
+					selectedGateway={gateway}
+					onChange={(nextGateway) =>
+						onPaymentStateChange({ gateway: nextGateway })
+					}
+				/>
+			)}
 
 			{data.donationEnabled && data.donationAdvertisement && (
 				<DonationAdvertisement

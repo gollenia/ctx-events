@@ -54,6 +54,7 @@ test('lists events with pagination and status counts', function () {
         taxonomyLoader: new TaxonomyLoader(),
         clock: $clock,
         bookingRepository: FakeBookingRepository::empty(),
+        formRepository: \Tests\Support\FakeFormRepository::empty(),
     );
 
     $useCase = new ListEvents(
@@ -80,4 +81,32 @@ test('lists events with pagination and status counts', function () {
     expect($response->statusCounts()?->publish)->toBe(2);
     expect($response->statusCounts()?->draft)->toBe(0);
     expect($response->statusCounts()?->cancelled)->toBe(0);
+});
+
+test('event summaries reject deleted forms and accept available forms', function () {
+    $valid = FakeEventFactory::create(91, ['_booking_form' => 101]);
+    $missing = FakeEventFactory::create(92, ['_booking_form' => 102]);
+    $forms = \Tests\Support\FakeFormRepository::empty();
+    $forms->ensureBookingForm($valid->forms->bookingForm);
+    $clock = Mockery::mock(Clock::class);
+    $clock->shouldReceive('now')->andReturn(new DateTimeImmutable('2026-03-04 10:00:00'));
+    $assembler = new EventResponseAssembler(
+        locations: EventLocations::create(new FakeLocationRepository()),
+        images: EventImages::create(new FakeImageRepository()),
+        persons: EventPersons::create(new FakePersonRepository(), new FakeImageRepository()),
+        taxonomyLoader: new TaxonomyLoader(),
+        clock: $clock,
+        bookingRepository: FakeBookingRepository::empty(),
+        formRepository: $forms,
+    );
+
+    $responses = $assembler->mapEventCollection(
+        \Contexis\Events\Event\Domain\EventCollection::from($valid, $missing),
+        new EventIncludeRequest(bookings: true),
+        new UserContext(0, false, false, false),
+    )->toArray();
+
+    expect($responses[0]->bookingSummary->isBookable)->toBeTrue()
+        ->and($responses[1]->bookingSummary->isBookable)->toBeFalse()
+        ->and($responses[1]->bookingSummary->denyReason)->toBe(\Contexis\Events\Event\Domain\Enums\BookingDenyReason::FORM_ERROR);
 });

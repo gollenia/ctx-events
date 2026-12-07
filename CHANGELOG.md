@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file.
 
 ## Unreleased
 
+## 1.1.6
+
+### Fixed
+
+- Keep events without an available registration form from being booked and show a warning in the event editor.
+- Remove the event archive so a page can use the event URL slug without a conflict.
+- Hide payment method selection when the booking total is zero, including after discounts.
+
 ## 1.1.0
 
 ### Added

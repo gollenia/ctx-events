@@ -15,6 +15,8 @@ use Contexis\Events\Event\Domain\Event;
 use Contexis\Events\Event\Domain\EventCollection;
 use Contexis\Events\Event\Infrastructure\EventPost;
 use Contexis\Events\Event\Infrastructure\EventTaxonomy;
+use Contexis\Events\Form\Domain\BookingForm;
+use Contexis\Events\Form\Domain\FormRepository;
 use Contexis\Events\Shared\Application\ValueObjects\UserContext;
 use Contexis\Events\Shared\Domain\Contracts\Clock;
 use Contexis\Events\Shared\Infrastructure\Wordpress\TaxonomyLoader;
@@ -28,6 +30,7 @@ final class EventResponseAssembler
 		private TaxonomyLoader $taxonomyLoader,
 		private Clock $clock,
 		private BookingRepository $bookingRepository,
+		private FormRepository $formRepository,
 	) {
 	}
 
@@ -38,6 +41,7 @@ final class EventResponseAssembler
 		$ticketBookingsMaps = $includes->bookings ? $this->bookingRepository->getTicketBookingsForEvents($events->getIds()) : null;
 
 		$items = [];
+		$bookingForms = [];
 		$now = $this->clock->now();
 
 		foreach ($events as $event) {
@@ -64,7 +68,14 @@ final class EventResponseAssembler
 
 			if ($includes->bookings) {
 				$ticketBookingsMap = $ticketBookingsMaps[$event->id->toInt()] ?? TicketBookingsMap::empty();
-				$bookingSummary = EventBookingSummary::fromEvent($event, $now, $userContext->isAnonymous(), $ticketBookingsMap);
+				$formId = $event->forms?->bookingForm;
+				if ($formId !== null) {
+					$id = $formId->toInt();
+					if (!array_key_exists($id, $bookingForms)) {
+						$bookingForms[$id] = $this->formRepository->find($formId) instanceof BookingForm;
+					}
+				}
+				$bookingSummary = EventBookingSummary::fromEvent($event, $now, $userContext->isAnonymous(), $ticketBookingsMap, $formId !== null && $bookingForms[$formId->toInt()]);
 			}
 
 			$items[] = EventResponse::fromDomainModel(
