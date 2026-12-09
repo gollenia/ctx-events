@@ -13,6 +13,7 @@ export type EmailTemplateEditorProps = {
 	saveLabel?: string;
 	closeLabel?: string;
 	showEnabledToggle?: boolean;
+	icalDefaultLabel?: string;
 };
 
 export type ThemeColor = {

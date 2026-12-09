@@ -42,12 +42,18 @@ final class EmailLayout
         return null;
     }
 
-    public static function compose(string $layout, string $content): string
+    public static function compose(string $layout, string $content, bool $hasLogo = false): string
     {
         $document = self::fragment($layout);
         $placeholder = self::placeholder($document);
         $body = $document->body;
         if ($placeholder === null || $body === null) {
+            return '<body>' . $content . '</body>';
+        }
+
+        self::replaceLogoPlaceholders($document, $hasLogo);
+        $placeholder = self::placeholder($document);
+        if ($placeholder === null) {
             return '<body>' . $content . '</body>';
         }
 
@@ -62,5 +68,30 @@ final class EmailLayout
         $placeholder->replaceWith($fragment);
 
         return $document->saveHtml($body);
+    }
+
+    private static function replaceLogoPlaceholders(HTMLDocument $document, bool $hasLogo): void
+    {
+        $nodes = (new XPath($document))->query('.//text()[contains(., "{{logo}}")] ', $document->body);
+        foreach ($nodes as $node) {
+            if (!$node instanceof Text) {
+                continue;
+            }
+
+            $parts = explode('{{logo}}', $node->data);
+            $fragment = $document->createDocumentFragment();
+            foreach ($parts as $index => $part) {
+                if ($index > 0 && $hasLogo) {
+                    $image = $document->createElement('img');
+                    $image->setAttribute('src', 'cid:' . WpEmailLogo::CONTENT_ID);
+                    $image->setAttribute('alt', 'Logo');
+                    $image->setAttribute('width', '90');
+                    $image->setAttribute('style', 'display:block;width:90px;max-width:100%;height:auto;border:0;');
+                    $fragment->append($image);
+                }
+                $fragment->append($part);
+            }
+            $node->replaceWith($fragment);
+        }
     }
 }

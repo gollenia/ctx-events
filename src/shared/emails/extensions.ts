@@ -158,6 +158,7 @@ export const MailTokenNode = Node.create({
 const createMailBlockNode = (
 	name: 'registrationData' | 'attendeeTable' | 'paymentInformation',
 	label: string,
+	hint?: string,
 ) =>
 	Node.create({
 		name,
@@ -177,6 +178,7 @@ const createMailBlockNode = (
 					class: 'ctx-email-block',
 				}),
 				label,
+				...(hint ? [['span', { class: 'ctx-email-block__hint' }, hint]] : []),
 			];
 		},
 	});
@@ -194,6 +196,10 @@ export const AttendeeTableNode = createMailBlockNode(
 export const PaymentInformationNode = createMailBlockNode(
 	'paymentInformation',
 	__('Payment information block', 'ctx-events'),
+	__(
+		'This block is not displayed when the booking total is zero or no payment information is available.',
+		'ctx-events',
+	),
 );
 
 export const ColorBoxNode = Node.create({

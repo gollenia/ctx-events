@@ -24,6 +24,7 @@ final readonly class MailListItem
         public string $body,
         public ?string $replyTo = null,
         public ?AdminEmailRecipientConfig $recipientConfig = null,
+        public ?bool $attachIcal = null,
     ) {
     }
 }

@@ -5593,3 +5593,95 @@ msgstr ""
 msgctxt "block description"
 msgid "Shows cards or a list of upcoming events"
 msgstr ""
+
+#: includes/Communication/Infrastructure/TiptapDocumentRenderer.php
+msgid "Date of birth"
+msgstr ""
+
+#: build/4540.js build/2159.js build/admin.js build/editor.js
+msgid "This block is not displayed when the booking total is zero or no payment information is available."
+msgstr ""
+
+#: includes/Communication/Infrastructure/WpEmailOptions.php
+msgid "Email logo"
+msgstr ""
+
+#: includes/Communication/Infrastructure/WpEmailOptions.php
+msgid "Enter HTML with {{content}} where the email message should appear. Use {{logo}} to insert the selected email logo."
+msgstr ""
+
+#: includes/Communication/Infrastructure/WpEmailOptions.php
+msgid "Select a PNG or JPEG image. Add {{logo}} to the email layout to embed it in outgoing emails."
+msgstr ""
+
+#: includes/Communication/Infrastructure/WpEmailOptions.php
+msgid "Select a PNG or JPEG image from the media library."
+msgstr ""
+
+#: build/admin.js
+msgid "Select email logo"
+msgstr ""
+
+#: build/admin.js
+msgid "Use this image"
+msgstr ""
+
+#: build/admin.js
+msgid "Change image"
+msgstr ""
+
+#: build/admin.js
+msgid "Select image"
+msgstr ""
+
+#: build/admin.js
+msgid "Remove image"
+msgstr ""
+
+#: build/4540.js build/2159.js build/admin.js build/editor.js
+msgid "Import email"
+msgstr ""
+
+#: build/4540.js build/2159.js build/admin.js build/editor.js
+msgid "Export email"
+msgstr ""
+
+#: build/4540.js build/2159.js build/admin.js build/editor.js
+msgid "The file is too large. The maximum size is 1 MB."
+msgstr ""
+
+#: build/4540.js build/2159.js build/admin.js build/editor.js
+msgid "This file belongs to a different email type. Open the matching email template to import it."
+msgstr ""
+
+#: build/4540.js build/2159.js build/admin.js build/editor.js
+msgid "The file is invalid or contains unsupported email content."
+msgstr ""
+
+#: build/4540.js build/2159.js build/admin.js build/editor.js
+msgid "Imports replace the subject and body in the editor. Save your changes to apply them."
+msgstr ""
+
+#: build/4540.js build/2159.js build/admin.js build/editor.js
+msgid "Email imported. Review it and save your changes."
+msgstr ""
+
+#: build/admin.js build/editor.js
+msgid "Attach event as iCal"
+msgstr ""
+
+#: build/admin.js build/editor.js
+msgid "Include the event as an .ics calendar attachment with this email."
+msgstr ""
+
+#: build/admin.js build/editor.js
+msgid "Use booking settings default"
+msgstr ""
+
+#: build/admin.js build/editor.js
+msgid "Use global email template setting"
+msgstr ""
+
+#: includes/Booking/Infrastructure/WpBookingOptions.php
+msgid "Default for booking emails. Individual email templates and events can override this setting."
+msgstr ""

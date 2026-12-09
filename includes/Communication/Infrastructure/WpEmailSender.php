@@ -11,13 +11,16 @@ use Contexis\Events\Communication\Domain\ValueObjects\ResolvedEmail;
 
 final class WpEmailSender implements EmailSender
 {
-    public function __construct(private readonly EmailHtmlFormatter $formatter)
+    public function __construct(private readonly EmailHtmlFormatter $formatter, private readonly WpEmailLogo $logo)
     {
     }
 
     public function send(ResolvedEmail $email): bool
     {
-        $body = $this->formatter->format($email);
+        $logo = $this->formatter->usesLogo() ? $this->logo->load() : null;
+        $inlineAttachments = $this->createTemporaryInlineAttachments($logo === null ? $email->inlineAttachments : [...$email->inlineAttachments, $logo]);
+        $logoAttached = $logo !== null && in_array($logo->contentId, array_column($inlineAttachments, 'contentId'), true);
+        $body = $this->formatter->format($email, $logoAttached ? $logo : null);
         $headers = ['Content-Type: text/html; charset=UTF-8'];
 
         if ($email->replyTo !== null) {
@@ -25,7 +28,6 @@ final class WpEmailSender implements EmailSender
         }
 
         $attachments = $this->createTemporaryAttachments($email->attachments);
-        $inlineAttachments = $this->createTemporaryInlineAttachments($email->inlineAttachments);
         $embedInlineAttachments = static function ($mailer) use ($inlineAttachments): void {
             foreach ($inlineAttachments as $attachment) {
                 $mailer->addEmbeddedImage(

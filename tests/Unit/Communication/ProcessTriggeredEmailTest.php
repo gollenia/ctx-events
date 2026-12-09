@@ -540,6 +540,41 @@ test('attaches an ical file to booking emails when the setting is enabled', func
     expect($emailSender->lastEmail?->attachments[0]->content)->toContain('BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'SUMMARY:');
 });
 
+test('resolves calendar attachments per email and event with inherited defaults', function (bool $default, ?bool $global, ?bool $eventValue, bool $expected) {
+    $event = FakeEventFactory::create(215);
+    $bookings = FakeBookingRepository::empty();
+    $bookingId = $bookings->save(FakeMailBookingFactory::create($event->id));
+    $sender = new FakeEmailSender();
+    $key = \Contexis\Events\Communication\Domain\Enums\EmailTemplateKey::BOOKING_PENDING_MANUAL->value;
+    $globalOverrides = $global === null ? [] : [$key => ['attachIcal' => $global]];
+    $globalOverrides[\Contexis\Events\Communication\Domain\Enums\EmailTemplateKey::ADMIN_BOOKING_PENDING_MANUAL->value] = [
+        'recipientConfig' => ['sendToBookingAdmin' => true, 'sendToWpAdmin' => false],
+    ];
+    $eventOverrides = [$event->id->toInt() => [$key => ['attachIcal' => $eventValue]]];
+    $processor = makeTriggeredEmailProcessor(
+        $bookings, FakeEventRepository::one($event), FakeAttendeeRepository::empty(),
+        FakeTransactionRepository::empty(), $sender,
+        overrideStore: new FakeEmailTemplateOverrideStore($globalOverrides),
+        bookingOptions: new FakeBookingOptions(adminNotificationEmail: new Email('admin@example.test'), attachIcalToBookingEmail: $default),
+        eventOverrideStore: new FakeEventMailTemplateOverrideStore($eventOverrides),
+    );
+
+    $processor->trigger(EmailTrigger::BOOKING_PENDING_MANUAL, $bookingId);
+    $customer = array_values(array_filter($sender->sentEmails, static fn ($mail): bool => $mail->to->toString() === 'booking@example.test'));
+    expect($customer)->toHaveCount(1)
+        ->and($customer[0]->attachments)->toHaveCount($expected ? 1 : 0);
+    $other = array_values(array_filter($sender->sentEmails, static fn ($mail): bool => $mail->to->toString() !== 'booking@example.test'));
+    expect($other)->toHaveCount(1)
+        ->and($other[0]->attachments)->toHaveCount($default ? 1 : 0);
+})->with([
+    [true, null, null, true],
+    [false, null, null, false],
+    [false, true, null, true],
+    [true, false, null, false],
+    [false, false, true, true],
+    [true, true, false, false],
+]);
+
 test('skips matching templates when booking context cannot be loaded', function () {
     $bookingRepository = FakeBookingRepository::empty();
     $attendeeRepository = FakeAttendeeRepository::empty();

@@ -36,6 +36,7 @@ test('marks overridden presets as customized and uses override content', functio
             EmailTemplateKey::BOOKING_PENDING_MANUAL->value => [
                 'subject' => 'Custom subject',
                 'enabled' => false,
+                'attachIcal' => false,
             ],
             EmailTemplateKey::ADMIN_BOOKING_PENDING_MANUAL->value => [
                 'recipientConfig' => [
@@ -60,6 +61,7 @@ test('marks overridden presets as customized and uses override content', functio
     expect($first->source)->toBe('database');
     expect($first->subject)->toBe('Custom subject');
     expect($first->enabled)->toBeFalse();
+    expect($first->attachIcal)->toBeFalse();
 
     $admin = array_values(array_filter(
         $items,

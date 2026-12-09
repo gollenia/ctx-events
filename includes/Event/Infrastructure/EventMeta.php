@@ -77,6 +77,7 @@ class EventMeta extends MetaData
                     'body'    => ['type' => 'string'],
                     'enabled' => ['type' => 'boolean'],
                     'replyTo' => ['type' => ['string', 'null']],
+                    'attachIcal' => ['type' => ['boolean', 'null']],
                 ],
                 'required' => ['key','body','enabled'],
             ],

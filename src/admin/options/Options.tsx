@@ -12,6 +12,7 @@ import {
 import { useEffect, useMemo, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import CodeField, { type CodeEditorSettings, type CodeMode } from './CodeField';
+import MediaField from './MediaField';
 
 type OptionSelectValue = {
 	label: string;
@@ -83,6 +84,8 @@ const renderFieldControl = (
 	}
 
 	switch (type) {
+		case 'media':
+			return <MediaField label={label} description={description} value={Number(value) || 0} onChange={onChange} />;
 		case 'bool':
 		case 'boolean':
 			return (

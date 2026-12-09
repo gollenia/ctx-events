@@ -66,7 +66,6 @@ final readonly class SendBookingEmails implements BookingEmailTrigger
 
         $eventOverrides = $this->eventOverrideStore->eventMailTemplateOverrides($context->event->id);
         $eventMailSettings = $this->eventMailSettingsProvider->get($context->event->id);
-        $attachments = $this->attachmentsFor($context->event);
         $result = BookingEmailResult::empty();
 
         foreach ($presets as $preset) {
@@ -75,7 +74,6 @@ final readonly class SendBookingEmails implements BookingEmailTrigger
                 $preset,
                 $eventOverrides[$preset->key->value] ?? null,
                 $context,
-                $attachments,
                 $eventMailSettings,
             );
         }
@@ -104,14 +102,12 @@ final readonly class SendBookingEmails implements BookingEmailTrigger
 
     /**
      * @param array<string, mixed>|null $eventOverride
-     * @param list<EmailAttachment> $attachments
      */
     private function processPreset(
         BookingEmailResult $result,
         EmailTemplatePreset $preset,
         ?array $eventOverride,
         \Contexis\Events\Communication\Application\DTOs\TriggeredEmailContext $context,
-        array $attachments,
         EventMailSettings $eventMailSettings,
     ): BookingEmailResult {
         [$definition, $recipientConfig] = $this->resolveTemplate($preset, $eventOverride);
@@ -129,6 +125,11 @@ final readonly class SendBookingEmails implements BookingEmailTrigger
         if ($recipients === []) {
             return $this->skippedResult($result, $preset, $definition, 'recipient_not_resolved');
         }
+
+        $globalOverride = $this->overrideStore->emailTemplateOverrides()[$preset->key->value] ?? null;
+        $globalDefault = $this->overrideBool(is_array($globalOverride) ? $globalOverride : null, 'attachIcal', $this->bookingOptions->attachIcalToBookingEmail());
+        $attachIcal = $this->overrideBool($eventOverride, 'attachIcal', $globalDefault);
+        $attachments = $this->attachmentsFor($context->event, $attachIcal);
 
         foreach ($recipients as $recipient) {
             $result = $this->deliverToRecipient(
@@ -284,9 +285,9 @@ final readonly class SendBookingEmails implements BookingEmailTrigger
     /**
      * @return list<EmailAttachment>
      */
-    private function attachmentsFor(\Contexis\Events\Event\Domain\Event $event): array
+    private function attachmentsFor(\Contexis\Events\Event\Domain\Event $event, bool $enabled): array
     {
-        if (!$this->bookingOptions->attachIcalToBookingEmail()) {
+        if (!$enabled) {
             return [];
         }
 
@@ -324,7 +325,7 @@ final readonly class SendBookingEmails implements BookingEmailTrigger
      */
     private function overrideBool(?array $override, string $key, bool $fallback): bool
     {
-        if (!is_array($override) || !array_key_exists($key, $override)) {
+        if (!is_array($override) || !array_key_exists($key, $override) || $override[$key] === null) {
             return $fallback;
         }
 

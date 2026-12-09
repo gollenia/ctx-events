@@ -19,7 +19,7 @@ class LocationResource implements Resource
 		/** @var Link $link */
         public Link $link,
 		public string $name,
-		public AddressResource $address,
+        public AddressResource $address,
 		/** @var array<string, float>|null $geoCoordinates */
 		public ?array $geoCoordinates
     ) {
@@ -30,7 +30,7 @@ class LocationResource implements Resource
 			id: $locationDto->id,
 			link: WpLink::fromPostId($locationDto->id),
 			name: $locationDto->name,
-			address: AddressResource::fromValueObject($locationDto->address),
+			address: $locationDto->address ? AddressResource::fromValueObject($locationDto->address) : new AddressResource(null, null, null, null, null),
 			geoCoordinates: $locationDto->geoCoordinates ? [
 				'latitude' => $locationDto->geoCoordinates->latitude,
 				'longitude' => $locationDto->geoCoordinates->longitude
@@ -38,6 +38,7 @@ class LocationResource implements Resource
 		);
 	}
 
+    /** @return array<string, mixed> */
     public function jsonSerialize(): array
     {
         return [

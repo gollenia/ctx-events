@@ -44,6 +44,7 @@ const EmailModal = ({ template, onSaved, onReset, onClose }: Props) => {
 				subject: form.subject ?? '',
 				body: form.body,
 				replyTo: form.replyTo ?? '',
+				attachIcal: form.attachIcal,
 			},
 		})
 			.then((saved) => {

@@ -1,5 +1,5 @@
 import { EditorContent } from '@tiptap/react';
-import { Button, Flex, Notice, TextControl, ToggleControl } from '@wordpress/components';
+import { Button, Flex, Notice, SelectControl, TextControl, ToggleControl } from '@wordpress/components';
 import { useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
@@ -9,6 +9,7 @@ import SubjectField from './SubjectField';
 import { getThemeTextColors } from './themeColors';
 import useBodyEditor from './useBodyEditor';
 import useSubjectMentions from './useSubjectMentions';
+import TemplateTransfer from './TemplateTransfer';
 
 const EmailTemplateEditor = ({
 	template,
@@ -22,6 +23,7 @@ const EmailTemplateEditor = ({
 	saveLabel = __('Save changes', 'ctx-events'),
 	closeLabel = __('Close', 'ctx-events'),
 	showEnabledToggle = true,
+	icalDefaultLabel = __('Use booking settings default', 'ctx-events'),
 }: EmailTemplateEditorProps) => {
 	const subjectInputRef = useRef<HTMLInputElement | null>(null);
 	const bodyEditor = useBodyEditor({ template, onChange });
@@ -35,6 +37,7 @@ const EmailTemplateEditor = ({
 	return (
 		<div className="ctx-email-editor">
 			<p className="ctx-email-editor__description">{template.description}</p>
+			<TemplateTransfer template={template} editor={bodyEditor.editor} onChange={onChange} />
 			{error ? (
 				<Notice status="error" isDismissible={false}>
 					{error}
@@ -53,6 +56,18 @@ const EmailTemplateEditor = ({
 				label={__('Reply-To', 'ctx-events')}
 				value={template.replyTo ?? ''}
 				onChange={(replyTo) => onChange({ ...template, replyTo: replyTo || null })}
+			/>
+
+			<SelectControl
+				label={__('Attach event as iCal', 'ctx-events')}
+				help={__('Include the event as an .ics calendar attachment with this email.', 'ctx-events')}
+				value={template.attachIcal === null ? 'inherit' : template.attachIcal ? 'yes' : 'no'}
+				options={[
+					{ label: icalDefaultLabel, value: 'inherit' },
+					{ label: __('Yes', 'ctx-events'), value: 'yes' },
+					{ label: __('No', 'ctx-events'), value: 'no' },
+				]}
+				onChange={(value) => onChange({ ...template, attachIcal: value === 'inherit' ? null : value === 'yes' })}
 			/>
 
 			<SubjectField

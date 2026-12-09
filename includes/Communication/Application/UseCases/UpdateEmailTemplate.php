@@ -34,6 +34,17 @@ final readonly class UpdateEmailTemplate
 
         $override = [];
 
+        $existing = $this->overrideStore->emailTemplateOverrides()[$key] ?? [];
+        $attachIcal = array_key_exists('attachIcal', $payload)
+            ? $payload['attachIcal']
+            : ($existing['attachIcal'] ?? null);
+        if ($attachIcal !== null) {
+            $normalized = filter_var($attachIcal, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE);
+            if ($normalized !== null) {
+                $override['attachIcal'] = $normalized;
+            }
+        }
+
         $enabled = filter_var($payload['enabled'] ?? $preset->definition->enabled, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE)
             ?? $preset->definition->enabled;
         if ($enabled !== $preset->definition->enabled) {

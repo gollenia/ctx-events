@@ -27,6 +27,19 @@ test('stores an override when a preset is changed', function () {
     expect($options->emailTemplateOverrides()[EmailTemplateKey::BOOKING_PENDING_MANUAL->value]['subject'])->toBe('Custom subject');
 });
 
+test('preserves and resets the calendar override independently of other updates', function () {
+    $key = EmailTemplateKey::BOOKING_PENDING_MANUAL->value;
+    $store = new FakeEmailTemplateOverrideStore();
+    $useCase = new UpdateEmailTemplate(new DefaultEmailTemplatePresetProvider(), $store);
+
+    $useCase->execute($key, ['attachIcal' => true]);
+    expect($store->emailTemplateOverrides()[$key]['attachIcal'])->toBeTrue();
+    $useCase->execute($key, ['enabled' => false]);
+    expect($store->emailTemplateOverrides()[$key]['attachIcal'])->toBeTrue();
+    $useCase->execute($key, ['enabled' => false, 'attachIcal' => null]);
+    expect($store->emailTemplateOverrides()[$key])->not->toHaveKey('attachIcal');
+});
+
 test('stores recipient config overrides for admin templates', function () {
     $options = new FakeEmailTemplateOverrideStore();
     $useCase = new UpdateEmailTemplate(

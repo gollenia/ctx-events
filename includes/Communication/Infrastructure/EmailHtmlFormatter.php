@@ -6,6 +6,7 @@ namespace Contexis\Events\Communication\Infrastructure;
 
 use Contexis\Events\Communication\Application\Contracts\EmailOptions;
 use Contexis\Events\Communication\Domain\ValueObjects\ResolvedEmail;
+use Contexis\Events\Communication\Domain\ValueObjects\EmailInlineAttachment;
 use Pelago\Emogrifier\CssInliner;
 
 final readonly class EmailHtmlFormatter
@@ -14,12 +15,12 @@ final readonly class EmailHtmlFormatter
     {
     }
 
-    public function format(ResolvedEmail $email): string
+    public function format(ResolvedEmail $email, ?EmailInlineAttachment $logo = null): string
     {
         $content = $email->isHtml
             ? $email->body
             : nl2br(htmlspecialchars($email->body, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), false);
-        $body = EmailLayout::compose($this->options->layout(), $content);
+        $body = EmailLayout::compose($this->options->layout(), $content, $logo !== null);
         $html = '<!doctype html><html><head><meta charset="UTF-8"></head>' . $body . '</html>';
         $css = $this->options->css();
 
@@ -32,5 +33,10 @@ final readonly class EmailHtmlFormatter
         } catch (\Throwable) {
             return $html;
         }
+    }
+
+    public function usesLogo(): bool
+    {
+        return str_contains($this->options->layout(), '{{logo}}');
     }
 }

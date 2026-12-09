@@ -136,7 +136,7 @@ final class TiptapDocumentRenderer
                 '<tr><td style="padding:6px 10px;border:1px solid #dcdcde;">%s</td><td style="padding:6px 10px;border:1px solid #dcdcde;">%s</td><td style="padding:6px 10px;border:1px solid #dcdcde;">%s</td></tr>',
                 htmlspecialchars($name !== '' ? $name : '-', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
                 htmlspecialchars($ticketNames[$attendee->ticketId->toString()] ?? $attendee->ticketId->toString(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-                htmlspecialchars($attendee->birthDate?->format('Y-m-d') ?? '-', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                htmlspecialchars($attendee->birthDate === null ? '-' : $this->formatBirthDate($attendee->birthDate), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
             );
         }
 
@@ -148,9 +148,18 @@ final class TiptapDocumentRenderer
             '<table style="border-collapse:collapse;margin:12px 0;"><thead><tr><th style="text-align:left;padding:6px 10px;border:1px solid #dcdcde;">%s</th><th style="text-align:left;padding:6px 10px;border:1px solid #dcdcde;">%s</th><th style="text-align:left;padding:6px 10px;border:1px solid #dcdcde;">%s</th></tr></thead><tbody>%s</tbody></table>',
             htmlspecialchars($this->translate('Name'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
             htmlspecialchars($this->translate('Ticket'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            htmlspecialchars($this->translate('Date'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+            htmlspecialchars(function_exists('__') ? __('Date of birth', 'ctx-events') : 'Date of birth', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
             implode('', $rows),
         );
+    }
+
+    private function formatBirthDate(\DateTimeImmutable $birthDate): string
+    {
+        if (!function_exists('wp_date') || !function_exists('get_option')) {
+            return $birthDate->format('Y-m-d');
+        }
+
+        return wp_date((string) get_option('date_format'), $birthDate->getTimestamp(), $birthDate->getTimezone());
     }
 
     /** @param list<EmailInlineAttachment> $inlineAttachments */

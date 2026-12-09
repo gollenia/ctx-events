@@ -6,6 +6,7 @@ export type EventMailTemplateOverride = {
 	subject: string | null;
 	body: string;
 	replyTo: string | null;
+	attachIcal?: boolean | null;
 };
 
 export const applyMailTemplateOverrides = (
@@ -41,4 +42,5 @@ export const createMailTemplateOverride = (
 	subject: template.subject,
 	body: template.body,
 	replyTo: template.replyTo,
+	attachIcal: template.attachIcal,
 });

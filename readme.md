@@ -17,7 +17,9 @@ The plugin is not a fork of, nor compatible with, WP Events Manager. It has its 
 - Collect a required, configurable and localized consent before a booking is submitted
 - Create and manage coupons
 - Configure transactional email templates and separate booking notifications for event contacts
+- Import and export email templates, embed a custom logo, and configure event calendar attachments per template
 - Send booking emails with localized payment and attendee information using the form's field labels
+- Add structured event data to public event pages with a venue and address
 - Build event pages with Gutenberg blocks, including booking, event details, upcoming events, featured events and programme PDF exports; Upcoming Events supports card and list displays with event images, contact portraits or date badges
 
 ## Requirements

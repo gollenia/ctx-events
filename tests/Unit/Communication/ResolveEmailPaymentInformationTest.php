@@ -138,6 +138,41 @@ test('does not render expired offline payment information', function () {
     expect($payment)->toBeNull();
 });
 
+test('omits the payment block and QR attachment when the booking total is zero', function () {
+    $bookingRepository = FakeBookingRepository::empty();
+    $bookingId = $bookingRepository->save(makeEmailPaymentInformationBooking());
+    $booking = makeEmailPaymentInformationBooking()->withId($bookingId)->withPriceSummary(PriceSummary::free());
+    $transactionRepository = FakeTransactionRepository::withTransactions(Transaction::forBankTransfer(
+        bookingId: $bookingId,
+        amount: Price::from(5000, Currency::fromCode('EUR')),
+        gateway: 'offline',
+        bankData: BankData::fromValues('Example GmbH', 'AT611904300234573201', 'BKAUATWW', 'Example Bank'),
+    ));
+    $renderer = new TiptapDocumentRenderer(makePaymentInformationResolver(
+        $bookingRepository,
+        $transactionRepository,
+        FakeGatewayRepository::withGateways([new FakePaymentGateway(id: 'offline')]),
+        makeEmailPaymentInformationClock(),
+    ));
+
+    $rendered = $renderer->render(
+        json_encode(['type' => 'doc', 'content' => [
+            ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Booking confirmed']]],
+            ['type' => 'paymentInformation'],
+        ]], JSON_THROW_ON_ERROR),
+        new TriggeredEmailContext(
+            booking: $booking,
+            event: FakeEventFactory::create(1),
+            attendees: AttendeeCollection::empty(),
+            transactions: \Contexis\Events\Payment\Domain\TransactionCollection::empty(),
+        ),
+    );
+
+    expect($rendered->html)->toContain('Booking confirmed')
+        ->not->toContain('Payment method', 'Example GmbH', 'AT611904300234573201', 'cid:ctx-payment-qr-')
+        ->and($rendered->inlineAttachments)->toBeEmpty();
+});
+
 test('renders the payment information mail block with an inline QR image', function () {
     $bookingRepository = FakeBookingRepository::empty();
     $bookingId = $bookingRepository->save(makeEmailPaymentInformationBooking());

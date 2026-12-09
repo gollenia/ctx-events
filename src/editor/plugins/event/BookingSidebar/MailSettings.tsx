@@ -81,7 +81,10 @@ const MailSettings = ({ meta, updateMeta }: BookingSidebarProps) => {
 	}, []);
 
 	const templates = useMemo(
-		() => applyMailTemplateOverrides(baseTemplates, overrides),
+		() => applyMailTemplateOverrides(baseTemplates, overrides).map((template) => ({
+			...template,
+			attachIcal: overrides.find((item) => item.key === template.key)?.attachIcal ?? null,
+		})),
 		[baseTemplates, overrides],
 	);
 
@@ -390,6 +393,7 @@ const MailSettings = ({ meta, updateMeta }: BookingSidebarProps) => {
 									error={error}
 									saveLabel={__('Use for this event', 'ctx-events')}
 									resetLabel={__('Use global template', 'ctx-events')}
+									icalDefaultLabel={__('Use global email template setting', 'ctx-events')}
 								/>
 							</Suspense>
 						) : null}

@@ -191,6 +191,7 @@ test('renders compact booking data tables in email documents', function () {
                 ticketId: $event->tickets->toArray()[0]->id,
                 ticketPrice: $event->tickets->toArray()[0]->price,
                 name: PersonName::from('Erika', 'Muster'),
+                birthDate: new DateTimeImmutable('2012-07-14'),
             )),
             transactions: TransactionCollection::empty(),
         ),
@@ -198,6 +199,6 @@ test('renders compact booking data tables in email documents', function () {
 
     expect($rendered->html)
         ->toContain('Vorname', 'Nachname')
-        ->toContain('Name', 'Ticket', 'white-space:nowrap')
+        ->toContain('Name', 'Ticket', 'Date of birth', '2012-07-14', 'white-space:nowrap')
         ->not->toContain('First name', 'Last name', 'width:100%');
 });

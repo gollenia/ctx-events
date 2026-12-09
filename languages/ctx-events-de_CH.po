@@ -5665,3 +5665,95 @@ msgstr "Verantwortlichen als Reply-To angeben"
 #: src/editor/plugins/event/BookingSidebar/BookingFormWarning.tsx:1
 msgid "Bookings are unavailable. Select an existing registration form under Booking Forms."
 msgstr "Buchungen sind nicht möglich. Wähle unter Buchungsformulare ein vorhandenes Anmeldeformular aus."
+
+#: includes/Communication/Infrastructure/TiptapDocumentRenderer.php
+msgid "Date of birth"
+msgstr "Geburtsdatum"
+
+#: build/4540.js build/2159.js build/admin.js build/editor.js
+msgid "This block is not displayed when the booking total is zero or no payment information is available."
+msgstr "Dieser Block wird nicht angezeigt, wenn der Gesamtbetrag der Buchung null ist oder keine Zahlungsinformationen verfügbar sind."
+
+#: includes/Communication/Infrastructure/WpEmailOptions.php
+msgid "Email logo"
+msgstr "E-Mail-Logo"
+
+#: includes/Communication/Infrastructure/WpEmailOptions.php
+msgid "Enter HTML with {{content}} where the email message should appear. Use {{logo}} to insert the selected email logo."
+msgstr "HTML mit {{content}} für den E-Mail-Inhalt eingeben. Mit {{logo}} wird das ausgewählte E-Mail-Logo eingefügt."
+
+#: includes/Communication/Infrastructure/WpEmailOptions.php
+msgid "Select a PNG or JPEG image. Add {{logo}} to the email layout to embed it in outgoing emails."
+msgstr "Wähle ein PNG- oder JPEG-Bild. Füge {{logo}} im E-Mail-Layout ein, um es in ausgehende E-Mails einzubetten."
+
+#: includes/Communication/Infrastructure/WpEmailOptions.php
+msgid "Select a PNG or JPEG image from the media library."
+msgstr "Wähle ein PNG- oder JPEG-Bild aus der Mediathek."
+
+#: build/admin.js
+msgid "Select email logo"
+msgstr "E-Mail-Logo auswählen"
+
+#: build/admin.js
+msgid "Use this image"
+msgstr "Dieses Bild verwenden"
+
+#: build/admin.js
+msgid "Change image"
+msgstr "Bild ändern"
+
+#: build/admin.js
+msgid "Select image"
+msgstr "Bild auswählen"
+
+#: build/admin.js
+msgid "Remove image"
+msgstr "Bild entfernen"
+
+#: build/4540.js build/2159.js build/admin.js build/editor.js
+msgid "Import email"
+msgstr "E-Mail importieren"
+
+#: build/4540.js build/2159.js build/admin.js build/editor.js
+msgid "Export email"
+msgstr "E-Mail exportieren"
+
+#: build/4540.js build/2159.js build/admin.js build/editor.js
+msgid "The file is too large. The maximum size is 1 MB."
+msgstr "Die Datei ist zu groß. Die maximale Größe beträgt 1 MB."
+
+#: build/4540.js build/2159.js build/admin.js build/editor.js
+msgid "This file belongs to a different email type. Open the matching email template to import it."
+msgstr "Diese Datei gehört zu einem anderen E-Mail-Typ. Öffne die passende E-Mail-Vorlage für den Import."
+
+#: build/4540.js build/2159.js build/admin.js build/editor.js
+msgid "The file is invalid or contains unsupported email content."
+msgstr "Die Datei ist ungültig oder enthält nicht unterstützte E-Mail-Inhalte."
+
+#: build/4540.js build/2159.js build/admin.js build/editor.js
+msgid "Imports replace the subject and body in the editor. Save your changes to apply them."
+msgstr "Beim Import werden Betreff und Inhalt im Editor ersetzt. Speichere deine Änderungen, um sie zu übernehmen."
+
+#: build/4540.js build/2159.js build/admin.js build/editor.js
+msgid "Email imported. Review it and save your changes."
+msgstr "E-Mail importiert. Prüfe sie und speichere deine Änderungen."
+
+#: build/admin.js build/editor.js
+msgid "Attach event as iCal"
+msgstr "Veranstaltung als iCal anhängen"
+
+#: build/admin.js build/editor.js
+msgid "Include the event as an .ics calendar attachment with this email."
+msgstr "Die Veranstaltung als .ics-Kalenderdatei an diese E-Mail anhängen."
+
+#: build/admin.js build/editor.js
+msgid "Use booking settings default"
+msgstr "Standardeinstellung für Buchungen verwenden"
+
+#: build/admin.js build/editor.js
+msgid "Use global email template setting"
+msgstr "Einstellung der globalen E-Mail-Vorlage verwenden"
+
+#: includes/Booking/Infrastructure/WpBookingOptions.php
+msgid "Default for booking emails. Individual email templates and events can override this setting."
+msgstr "Standardeinstellung für Buchungs-E-Mails. Einzelne E-Mail-Vorlagen und Veranstaltungen können davon abweichen."

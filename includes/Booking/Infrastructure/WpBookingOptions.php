@@ -82,7 +82,7 @@ final class WpBookingOptions extends WpOptions implements BookingOptions
                     'type'        => 'boolean',
                     'default'     => false,
                     'label'       => __('Attach iCal to booking email', 'ctx-events'),
-                    'description' => __('If enabled, an iCal file will be attached to booking confirmation emails.', 'ctx-events'),
+                    'description' => __('Default for booking emails. Individual email templates and events can override this setting.', 'ctx-events'),
                     'domain'      => 'booking',
                     'section'     => 'booking_notifications',
                     'section_label' => __('Notification recipients', 'ctx-events'),

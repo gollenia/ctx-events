@@ -4,6 +4,25 @@ All notable changes to this project are documented in this file.
 
 ## Unreleased
 
+## 1.2.0
+
+### Added
+
+- Import and export individual global and event-specific email templates as versioned JSON files.
+- Select an email logo from the media library and embed it in messages with the `{{logo}}` layout placeholder.
+- Configure iCal attachments per email template, with event-specific overrides and inherited booking defaults.
+- Add Event structured data to public event pages with a venue and address.
+
+### Changed
+
+- Use the WordPress calendar icon in the administration menu.
+- Clarify when the payment information block is omitted from booking emails.
+
+### Fixed
+
+- Label attendee birth dates clearly and format them using the WordPress date settings in emails.
+- Handle locations without addresses without failing when event details are loaded.
+
 ## 1.1.6
 
 ### Fixed

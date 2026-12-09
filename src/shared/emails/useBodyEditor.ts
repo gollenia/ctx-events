@@ -55,7 +55,7 @@ const useBodyEditor = ({ template, onChange }: Props) => {
 			StarterKit.configure({
 				blockquote: false,
 				codeBlock: false,
-				hardBreak: true,
+				hardBreak: {},
 				horizontalRule: false,
 				strike: false,
 			}),
@@ -114,7 +114,7 @@ const useBodyEditor = ({ template, onChange }: Props) => {
 			return;
 		}
 
-		editor.commands.setContent(nextContent, false);
+		editor.commands.setContent(nextContent, { emitUpdate: false });
 	}, [editor, template.body]);
 
 	return {

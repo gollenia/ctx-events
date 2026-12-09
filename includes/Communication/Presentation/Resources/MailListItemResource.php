@@ -33,6 +33,7 @@ final readonly class MailListItemResource implements Resource
         public string $body,
         public ?string $replyTo = null,
         public ?array $recipientConfig = null,
+        public ?bool $attachIcal = null,
     ) {
     }
 
@@ -51,6 +52,7 @@ final readonly class MailListItemResource implements Resource
             body: $item->body,
             replyTo: $item->replyTo,
             recipientConfig: $item->recipientConfig?->toArray(),
+            attachIcal: $item->attachIcal,
         );
     }
 
@@ -72,6 +74,7 @@ final readonly class MailListItemResource implements Resource
             'body' => $this->body,
             'replyTo' => $this->replyTo,
             'recipientConfig' => $this->recipientConfig,
+            'attachIcal' => $this->attachIcal,
         ];
     }
 }

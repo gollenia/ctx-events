@@ -79,6 +79,10 @@ final class EmailController implements RestController
                         'type' => 'object',
                         'required' => false,
                     ],
+                    'attachIcal' => [
+                        'type' => ['boolean', 'null'],
+                        'required' => false,
+                    ],
                 ],
             ],
             [
@@ -130,13 +134,17 @@ final class EmailController implements RestController
     public function update(WP_REST_Request $request): WP_REST_Response
     {
         $key = (string) $request->get_param('key');
-        $updated = $this->updateEmailTemplate->execute($key, [
+        $payload = [
             'enabled' => $request->get_param('enabled'),
             'subject' => $request->get_param('subject'),
             'body' => $request->get_param('body'),
             'replyTo' => $request->get_param('replyTo'),
             'recipientConfig' => $request->get_param('recipientConfig'),
-        ]);
+        ];
+        if ($request->has_param('attachIcal')) {
+            $payload['attachIcal'] = $request->get_param('attachIcal');
+        }
+        $updated = $this->updateEmailTemplate->execute($key, $payload);
 
         if (!$updated) {
             return new WP_REST_Response(['message' => 'Email template not found'], 404);

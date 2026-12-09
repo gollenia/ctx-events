@@ -63,6 +63,7 @@ final readonly class ListEmails
             body: $this->overrideString($override, 'body', $definition->body) ?? '',
             replyTo: $this->overrideString($override, 'replyTo', $definition->replyTo?->toString()),
             recipientConfig: $definition->target->value === 'admin' ? $recipientConfig : null,
+            attachIcal: isset($override['attachIcal']) ? filter_var($override['attachIcal'], FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) : null,
         );
     }
 

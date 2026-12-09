@@ -217,6 +217,7 @@ sendToBookingAdmin: boolean,
 sendToWpAdmin: boolean,
 customRecipients: string[],
 } | null,
+readonly attachIcal: boolean | null,
 };
 export type NumberVariant = 'input' | 'slider';
 export type OccurrenceExceptionType = 'cancelled' | 'detached';
