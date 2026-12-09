@@ -509,9 +509,38 @@ test('passes cancellation reason into cancelled booking emails', function () {
         'Speaker is ill',
     );
 
-    expect($result->deliveries)->toHaveCount(1);
+    expect($result->deliveries)->toHaveCount(2);
     expect($emailSender->lastEmail?->body)->toContain('Reason: Speaker is ill');
 });
+
+test('notifies the configured admin and customer when a booking is denied or cancelled', function (EmailTrigger $trigger, EmailTemplateKey $key, string $action): void {
+    $event = FakeEventFactory::create(219);
+    $bookings = FakeBookingRepository::empty();
+    $bookingId = $bookings->save(FakeMailBookingFactory::create($event->id));
+    $sender = new FakeEmailSender();
+    $processor = makeTriggeredEmailProcessor(
+        $bookings,
+        FakeEventRepository::one($event),
+        FakeAttendeeRepository::empty(),
+        FakeTransactionRepository::empty(),
+        $sender,
+        overrideStore: new FakeEmailTemplateOverrideStore([
+            $key->value => ['recipientConfig' => ['sendToBookingAdmin' => true, 'sendToWpAdmin' => false]],
+        ]),
+        bookingOptions: new FakeBookingOptions(adminNotificationEmail: Email::tryFrom('admin@example.com')),
+    );
+
+    $result = $processor->trigger($trigger, $bookingId);
+
+    expect($result->deliveries)->toHaveCount(2)
+        ->and(array_map(static fn ($mail): string => $mail->to->toString(), $sender->sentEmails))
+        ->toBe(['booking@example.test', 'admin@example.com'])
+        ->and($result->deliveries[1]->key)->toBe($key)
+        ->and($sender->sentEmails[1]->body)->toContain('BOOK-MAIL-1001', $event->name, $action);
+})->with([
+    [EmailTrigger::BOOKING_DENIED, EmailTemplateKey::ADMIN_BOOKING_DENIED, 'denied'],
+    [EmailTrigger::BOOKING_CANCELLED, EmailTemplateKey::ADMIN_BOOKING_CANCELLED, 'cancelled'],
+]);
 
 test('attaches an ical file to booking emails when the setting is enabled', function () {
     $event = FakeEventFactory::create(215);

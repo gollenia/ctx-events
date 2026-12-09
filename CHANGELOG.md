@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 ## Unreleased
 
+## 1.2.1
+
+### Added
+
+- Notify administrators when a booking is denied or cancelled, using configurable email templates.
+
 ## 1.2.0
 
 ### Added

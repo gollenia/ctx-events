@@ -5696,3 +5696,35 @@ msgstr "Einstellung der globalen E-Mail-Vorlage verwenden"
 #: includes/Booking/Infrastructure/WpBookingOptions.php
 msgid "Default for booking emails. Individual email templates and events can override this setting."
 msgstr "Standardeinstellung für Buchungs-E-Mails. Einzelne E-Mail-Vorlagen und Veranstaltungen können davon abweichen."
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "Admin: booking denied"
+msgstr "Admin: Buchung abgelehnt"
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "Sent to admins when a booking is denied."
+msgstr "Wird an Administratoren gesendet, wenn eine Buchung abgelehnt wird."
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "A booking was denied"
+msgstr "Eine Buchung wurde abgelehnt"
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "Booking {{booking.reference}} for {{event.name}} was denied."
+msgstr "Die Buchung {{booking.reference}} für {{event.name}} wurde abgelehnt."
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "Admin: booking cancelled"
+msgstr "Admin: Buchung storniert"
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "Sent to admins when a booking is cancelled."
+msgstr "Wird an Administratoren gesendet, wenn eine Buchung storniert wird."
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "A booking was cancelled"
+msgstr "Eine Buchung wurde storniert"
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "Booking {{booking.reference}} for {{event.name}} was cancelled."
+msgstr "Die Buchung {{booking.reference}} für {{event.name}} wurde storniert."

@@ -5685,3 +5685,35 @@ msgstr ""
 #: includes/Booking/Infrastructure/WpBookingOptions.php
 msgid "Default for booking emails. Individual email templates and events can override this setting."
 msgstr ""
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "Admin: booking denied"
+msgstr ""
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "Sent to admins when a booking is denied."
+msgstr ""
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "A booking was denied"
+msgstr ""
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "Booking {{booking.reference}} for {{event.name}} was denied."
+msgstr ""
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "Admin: booking cancelled"
+msgstr ""
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "Sent to admins when a booking is cancelled."
+msgstr ""
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "A booking was cancelled"
+msgstr ""
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "Booking {{booking.reference}} for {{event.name}} was cancelled."
+msgstr ""

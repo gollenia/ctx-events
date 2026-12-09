@@ -20,5 +20,7 @@ enum EmailTemplateKey: string
     case ADMIN_BOOKING_PENDING_MANUAL = 'admin_booking_pending_manual';
     case ADMIN_BOOKING_CONFIRMED_MANUAL = 'admin_booking_confirmed_manual';
     case ADMIN_BOOKING_CREATED_ONLINE = 'admin_booking_created_online';
+    case ADMIN_BOOKING_DENIED = 'admin_booking_denied';
+    case ADMIN_BOOKING_CANCELLED = 'admin_booking_cancelled';
     case RESPONSIBLE_BOOKING_CREATED = 'responsible_booking_created';
 }
