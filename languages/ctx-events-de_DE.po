@@ -8,7 +8,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "POT-Creation-Date: 2026-04-07T06:25:49+00:00\n"
-"PO-Revision-Date: 2026-11-23 14:51+0000\n"
+"PO-Revision-Date: 2026-12-09 11:05+0000\n"
 "Language: de_DE\n"
 "X-Generator: Loco https://localise.biz/\n"
 "X-Domain: ctx-events\n"
@@ -71,6 +71,14 @@ msgstr "0 bedeutet unbegrenzt pro Buchung"
 #: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:131
 msgid "A booking needs manual confirmation"
 msgstr "Eine Buchung benötigt manuelle Freigabe"
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "A booking was cancelled"
+msgstr "Eine Buchung wurde storniert"
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "A booking was denied"
+msgstr "Eine Buchung wurde abgelehnt"
 
 #: includes/Payment/Infrastructure/Gateways/Mollie/MollieConfiguration.php:135
 #: includes/Payment/Infrastructure/Gateways/Offline/OfflineConfiguration.php:140
@@ -285,9 +293,17 @@ msgstr "Adresszusatz"
 msgid "Admin"
 msgstr "Admin"
 
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "Admin: booking cancelled"
+msgstr "Admin: Buchung storniert"
+
 #: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:136
 msgid "Admin: booking created online"
 msgstr "Admin: Online-Buchung erstellt"
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "Admin: booking denied"
+msgstr "Admin: Buchung abgelehnt"
 
 #: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:127
 msgid "Admin: booking pending manual"
@@ -457,9 +473,33 @@ msgstr "Aufsteigend"
 msgid "Asia"
 msgstr "Asien"
 
+#: build/admin.js build/editor.js
+msgid "Attach event as iCal"
+msgstr "Veranstaltung als iCal anhängen"
+
 #: includes/Booking/Infrastructure/WpBookingOptions.php:84
 msgid "Attach iCal to booking email"
 msgstr "iCal an Buchungs-E-Mail anhängen"
+
+#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:53
+#, php-format
+msgid "Attendee %1$s moved from ticket %2$s to %3$s."
+msgstr "Teilnehmer %1$s von Ticket %2$s auf Ticket %3$s umgebucht."
+
+#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:57
+#, php-format
+msgid "Attendee %s cancelled"
+msgstr "Teilnehmer %s storniert"
+
+#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:55
+#, php-format
+msgid "Attendee %s updated."
+msgstr "Teilnehmer %s aktualisiert."
+
+#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:51
+#, php-format
+msgid "Attendee added for ticket %s."
+msgstr "Teilnehmer für Ticket %s hinzugefügt."
 
 #: build/admin.js:2
 msgid "Attendee cancelled"
@@ -1085,6 +1125,10 @@ msgstr "Buchung online bestätigt"
 msgid "Booking confirmed!"
 msgstr "Buchung bestätigt!"
 
+#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:86
+msgid "booking context could not be loaded"
+msgstr "Die Buchungsdaten konnten nicht geladen werden"
+
 #: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:37
 msgid "Booking created online"
 msgstr "Online-Buchung erstellt"
@@ -1106,6 +1150,26 @@ msgstr "Buchungen deaktiviert"
 #: build/2205.js:1 build/4586.js:1
 msgid "Booking email"
 msgstr "Buchungs E-Mail"
+
+#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:79
+msgctxt "booking email recipient"
+msgid "admin"
+msgstr "Administration"
+
+#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:80
+msgctxt "booking email recipient"
+msgid "billing contact"
+msgstr "Rechnungskontakt"
+
+#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:78
+msgctxt "booking email recipient"
+msgid "customer"
+msgstr "Kunde"
+
+#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:81
+msgctxt "booking email recipient"
+msgid "event contact"
+msgstr "Veranstaltungskontakt"
 
 #: build/editor.js:1
 msgid "Booking End"
@@ -1211,6 +1275,14 @@ msgstr "Buchung startet am "
 #: build/editor/blocks/details-shutdown/render.php:22
 msgid "Booking will start on"
 msgstr "Buchung startet am"
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "Booking {{booking.reference}} for {{event.name}} was cancelled."
+msgstr "Die Buchung {{booking.reference}} für {{event.name}} wurde storniert."
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "Booking {{booking.reference}} for {{event.name}} was denied."
+msgstr "Die Buchung {{booking.reference}} für {{event.name}} wurde abgelehnt."
 
 #: includes/Platform/Wordpress/Admin/AdminMenu.php:88
 #: includes/Platform/Wordpress/Admin/AdminMenu.php:89 build/admin.js:5
@@ -1350,6 +1422,10 @@ msgstr "Kategoriefilter"
 #: build/frontend.js:7
 msgid "Change contribution"
 msgstr "Beitrag ändern"
+
+#: build/admin.js
+msgid "Change image"
+msgstr "Bild ändern"
 
 #: build/editor.js:1
 msgid ""
@@ -1732,6 +1808,10 @@ msgstr "Datum"
 msgid "Date and time"
 msgstr "Datum und Uhrzeit"
 
+#: includes/Communication/Infrastructure/TiptapDocumentRenderer.php
+msgid "Date of birth"
+msgstr "Geburtsdatum"
+
 #: build/editor/blocks/countdown/index.js:1
 #: build/editor/blocks/featured-event/schedule/index.js:1
 msgid "Date only"
@@ -1751,6 +1831,14 @@ msgstr "Tag des Monats"
 #: build/admin.js:6
 msgid "Deactivate"
 msgstr "Deaktivieren"
+
+#: includes/Booking/Infrastructure/WpBookingOptions.php
+msgid ""
+"Default for booking emails. Individual email templates and events can "
+"override this setting."
+msgstr ""
+"Standardeinstellung für Buchungs-E-Mails. Einzelne E-Mail-Vorlagen und "
+"Veranstaltungen können davon abweichen."
 
 #: build/editor/blocks/program-pdf-export/index.js:1
 msgid "Default period"
@@ -2096,9 +2184,22 @@ msgstr "Einstellungen wurden gespeichert."
 msgid "Email"
 msgstr "E-Mail"
 
+#: build/4540.js build/2159.js build/admin.js build/editor.js
+msgid "Email imported. Review it and save your changes."
+msgstr "E-Mail importiert. Prüfe sie und speichere deine Änderungen."
+
+#: includes/Communication/Infrastructure/WpEmailOptions.php
+msgid "Email logo"
+msgstr "E-Mail-Logo"
+
 #: build/admin.js:2
 msgid "Email warning"
 msgstr "E-Mail-Warnung"
+
+#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:93
+#, php-format
+msgid "Email warning for %1$s: %2$s."
+msgstr "E-Mail-Warnung (%1$s): %2$s."
 
 #: build/admin.js:5
 msgid "Emails"
@@ -2153,6 +2254,14 @@ msgstr "Genügend freie Plätze vorhanden"
 #: build/editor/blocks/details-audience/index.js:1
 msgid "Enter audience"
 msgstr "Zielgruppe eingeben"
+
+#: includes/Communication/Infrastructure/WpEmailOptions.php
+msgid ""
+"Enter HTML with {{content}} where the email message should appear. Use "
+"{{logo}} to insert the selected email logo."
+msgstr ""
+"HTML mit {{content}} für den E-Mail-Inhalt eingeben. Mit {{logo}} wird das "
+"ausgewählte E-Mail-Logo eingefügt."
 
 #: build/editor/blocks/form/checkbox/index.js:1
 #: build/editor/blocks/form/country/index.js:1
@@ -2357,6 +2466,10 @@ msgstr "Exportieren"
 #: build/admin.js:1
 msgid "Export bookings"
 msgstr "Buchungen exportieren"
+
+#: build/4540.js build/2159.js build/admin.js build/editor.js
+msgid "Export email"
+msgstr "E-Mail exportieren"
 
 #: build/admin.js:1
 msgid "Export Excel"
@@ -2745,6 +2858,18 @@ msgstr "Bild ID"
 msgid "Image URL"
 msgstr "Bild URL"
 
+#: build/4540.js build/2159.js build/admin.js build/editor.js
+msgid "Import email"
+msgstr "E-Mail importieren"
+
+#: build/4540.js build/2159.js build/admin.js build/editor.js
+msgid ""
+"Imports replace the subject and body in the editor. Save your changes to "
+"apply them."
+msgstr ""
+"Beim Import werden Betreff und Inhalt im Editor ersetzt. Speichere deine "
+"Änderungen, um sie zu übernehmen."
+
 #. translators: 1: minutes, 2: seconds
 #: build/editor/blocks/featured-event/schedule/index.js:4
 #: build/editor/blocks/featured-event/schedule/view.js:4
@@ -2799,6 +2924,10 @@ msgstr "Buchungsstatus"
 #: build/editor/blocks/upcoming/index.js:1
 msgid "Include recurring"
 msgstr "Wiederkehrende einschließen"
+
+#: build/admin.js build/editor.js
+msgid "Include the event as an .ics calendar attachment with this email."
+msgstr "Die Veranstaltung als .ics-Kalenderdatei an diese E-Mail anhängen."
 
 #: build/2205.js:1 build/4586.js:1
 msgid "Info box"
@@ -2981,9 +3110,21 @@ msgstr "M"
 msgid "Mail"
 msgstr "Mail"
 
+#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:89
+msgid "mail could not be sent"
+msgstr "Die E-Mail konnte nicht gesendet werden"
+
 #: build/editor.js:1
 msgid "Mail Settings"
 msgstr "E-Mail-Einstellungen"
+
+#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:88
+msgid "mail transport raised an exception"
+msgstr "Beim Mailversand ist ein Fehler aufgetreten"
+
+#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:87
+msgid "mail transport rejected the message"
+msgstr "Der Mailversand hat die Nachricht abgelehnt"
 
 #: build/editor/blocks/form/select/index.js:1
 msgid "Make a selection"
@@ -3438,6 +3579,12 @@ msgstr "Nur noch wenige Plätze frei"
 msgid "Open Mail Settings"
 msgstr "Mail-Einstellungen"
 
+#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:61
+#, php-format
+msgid "Open payment of %s created after booking update."
+msgstr ""
+"Nach der Änderung der Buchung wurde eine offene Zahlung über %s angelegt."
+
 #: build/admin.js:6
 msgid "Open-ended"
 msgstr "Ohne Enddatum"
@@ -3833,6 +3980,10 @@ msgstr "Bereich"
 msgid "Recipient"
 msgstr "Empfänger"
 
+#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:85
+msgid "recipient could not be resolved"
+msgstr "Der Empfänger konnte nicht ermittelt werden"
+
 #: build/editor.js:1
 msgid "Recurrence"
 msgstr "Wiederholung"
@@ -3926,6 +4077,10 @@ msgstr "Beitrag entfernen"
 #: build/editor.js:1
 msgid "Remove exception"
 msgstr "Ausnahme entfernen"
+
+#: build/admin.js
+msgid "Remove image"
+msgstr "Bild entfernen"
 
 #: build/editor/blocks/details-item/index.js:1
 msgid "Remove Media"
@@ -4169,6 +4324,18 @@ msgstr "Feld auswählen"
 msgid "Select a location"
 msgstr "Ort auswählen"
 
+#: includes/Communication/Infrastructure/WpEmailOptions.php
+msgid "Select a PNG or JPEG image from the media library."
+msgstr "Wähle ein PNG- oder JPEG-Bild aus der Mediathek."
+
+#: includes/Communication/Infrastructure/WpEmailOptions.php
+msgid ""
+"Select a PNG or JPEG image. Add {{logo}} to the email layout to embed it in "
+"outgoing emails."
+msgstr ""
+"Wähle ein PNG- oder JPEG-Bild. Füge {{logo}} im E-Mail-Layout ein, um es in "
+"ausgehende E-Mails einzubetten."
+
 #: build/editor.js:1
 msgid "Select a responsible person"
 msgstr "Verantwortliche Person"
@@ -4204,9 +4371,17 @@ msgstr "Land auswählen"
 msgid "Select Coupons"
 msgstr "Gutscheine auswählen"
 
+#: build/admin.js
+msgid "Select email logo"
+msgstr "E-Mail-Logo auswählen"
+
 #: build/editor/blocks/person-editor/index.js:1
 msgid "Select gender"
 msgstr "Geschlecht auswählen"
+
+#: build/admin.js
+msgid "Select image"
+msgstr "Bild auswählen"
 
 #: build/editor/blocks/upcoming-table/view.js:1
 #: build/editor/blocks/upcoming/view/index.js:1
@@ -4255,6 +4430,14 @@ msgstr "Bezahl-Link senden"
 #: build/admin.js:2
 msgid "Sending…"
 msgstr "Sende..."
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "Sent to admins when a booking is cancelled."
+msgstr "Wird an Administratoren gesendet, wenn eine Buchung storniert wird."
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
+msgid "Sent to admins when a booking is denied."
+msgstr "Wird an Administratoren gesendet, wenn eine Buchung abgelehnt wird."
 
 #: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:128
 msgid "Sent to admins when a new booking needs manual handling."
@@ -4715,6 +4898,11 @@ msgstr "Hinweistext, dass dieses Kontrollkästchen aktiviert werden muss."
 msgid "The BIC of the account"
 msgstr "BIC des Kontos"
 
+#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:59
+#, php-format
+msgid "The booking total was reduced. Refund %s externally."
+msgstr "Der Buchungsbetrag wurde reduziert. Bitte %s extern erstatten."
+
 #: build/admin.js:5
 msgid "The coupon code could not be copied."
 msgstr "Der Gutscheincode konnte nicht kopiert werden."
@@ -4747,6 +4935,14 @@ msgid ""
 msgstr ""
 "Der Export konnte nicht heruntergeladen werden. Bitte prüfen Sie Ihre "
 "Berechtigungen und versuchen Sie es erneut."
+
+#: build/4540.js build/2159.js build/admin.js build/editor.js
+msgid "The file is invalid or contains unsupported email content."
+msgstr "Die Datei ist ungültig oder enthält nicht unterstützte E-Mail-Inhalte."
+
+#: build/4540.js build/2159.js build/admin.js build/editor.js
+msgid "The file is too large. The maximum size is 1 MB."
+msgstr "Die Datei ist zu groß. Die maximale Größe beträgt 1 MB."
 
 #: includes/Payment/Infrastructure/Gateways/Offline/OfflineConfiguration.php:168
 msgid "The IBAN of the account"
@@ -4820,6 +5016,14 @@ msgstr ""
 "Dieser Teilnehmer wird damit sofort storniert und kann nicht mehr "
 "reaktiviert werden."
 
+#: build/4540.js build/2159.js build/admin.js build/editor.js
+msgid ""
+"This block is not displayed when the booking total is zero or no payment "
+"information is available."
+msgstr ""
+"Dieser Block wird nicht angezeigt, wenn der Gesamtbetrag der Buchung null "
+"ist oder keine Zahlungsinformationen verfügbar sind."
+
 #: build/editor/blocks/details/index.js:1
 msgid "This block only works inside event posts and can be removed here."
 msgstr ""
@@ -4836,6 +5040,14 @@ msgstr "Dieses Event überschreibt aktuell die globale Vorlage."
 #: build/frontend.js:7
 msgid "This field is required."
 msgstr "Dieses Feld ist erforderlich."
+
+#: build/4540.js build/2159.js build/admin.js build/editor.js
+msgid ""
+"This file belongs to a different email type. Open the matching email "
+"template to import it."
+msgstr ""
+"Diese Datei gehört zu einem anderen E-Mail-Typ. Öffne die passende E-Mail-"
+"Vorlage für den Import."
 
 #: build/admin.js:2
 msgid ""
@@ -5124,6 +5336,10 @@ msgstr "Abwechselnde Zeilenfarben verwenden"
 msgid "Use an IANA timezone, e.g. Europe/Vienna."
 msgstr "Verwende eine IANA-Zeitzone, z. B. Europe/Vienna."
 
+#: build/admin.js build/editor.js
+msgid "Use booking settings default"
+msgstr "Standardeinstellung für Buchungen verwenden"
+
 #: build/editor/blocks/featured-event/index.js:1
 msgid "Use current event"
 msgstr "Aktuelles Event verwenden"
@@ -5132,9 +5348,17 @@ msgstr "Aktuelles Event verwenden"
 msgid "Use for this event"
 msgstr "Für diese Veranstaltung verwenden"
 
+#: build/admin.js build/editor.js
+msgid "Use global email template setting"
+msgstr "Einstellung der globalen E-Mail-Vorlage verwenden"
+
 #: build/editor.js:1
 msgid "Use global template"
 msgstr "Globale Vorlage verwenden"
+
+#: build/admin.js
+msgid "Use this image"
+msgstr "Dieses Bild verwenden"
 
 #: includes/Booking/Infrastructure/WpBookingOptions.php:58
 msgid ""
@@ -5481,251 +5705,3 @@ msgstr "PLZ"
 #: build/admin.js:6
 msgid "Änderungen speichern"
 msgstr "Änderungen speichern"
-
-#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:51
-#, php-format
-msgid "Attendee added for ticket %s."
-msgstr "Teilnehmer für Ticket %s hinzugefügt."
-
-#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:53
-#, php-format
-msgid "Attendee %1$s moved from ticket %2$s to %3$s."
-msgstr "Teilnehmer %1$s von Ticket %2$s auf Ticket %3$s umgebucht."
-
-#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:55
-#, php-format
-msgid "Attendee %s updated."
-msgstr "Teilnehmer %s aktualisiert."
-
-#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:57
-#, php-format
-msgid "Attendee %s cancelled"
-msgstr "Teilnehmer %s storniert"
-
-#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:59
-#, php-format
-msgid "The booking total was reduced. Refund %s externally."
-msgstr "Der Buchungsbetrag wurde reduziert. Bitte %s extern erstatten."
-
-#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:61
-#, php-format
-msgid "Open payment of %s created after booking update."
-msgstr ""
-"Nach der Änderung der Buchung wurde eine offene Zahlung über %s angelegt."
-
-#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:93
-#, php-format
-msgid "Email warning for %1$s: %2$s."
-msgstr "E-Mail-Warnung (%1$s): %2$s."
-
-#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:78
-msgctxt "booking email recipient"
-msgid "customer"
-msgstr "Kunde"
-
-#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:79
-msgctxt "booking email recipient"
-msgid "admin"
-msgstr "Administration"
-
-#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:80
-msgctxt "booking email recipient"
-msgid "billing contact"
-msgstr "Rechnungskontakt"
-
-#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:81
-msgctxt "booking email recipient"
-msgid "event contact"
-msgstr "Veranstaltungskontakt"
-
-#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:85
-msgid "recipient could not be resolved"
-msgstr "Der Empfänger konnte nicht ermittelt werden"
-
-#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:86
-msgid "booking context could not be loaded"
-msgstr "Die Buchungsdaten konnten nicht geladen werden"
-
-#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:87
-msgid "mail transport rejected the message"
-msgstr "Der Mailversand hat die Nachricht abgelehnt"
-
-#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:88
-msgid "mail transport raised an exception"
-msgstr "Beim Mailversand ist ein Fehler aufgetreten"
-
-#: includes/Booking/Presentation/Resources/BookingLogEntryResource.php:89
-msgid "mail could not be sent"
-msgstr "Die E-Mail konnte nicht gesendet werden"
-
-#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
-msgid "Admin: booking confirmed manually"
-msgstr "Admin: Buchung manuell bestätigt"
-
-#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
-msgid "Sent to admins when a booking is manually confirmed."
-msgstr "Wird an Administratoren gesendet, wenn eine Buchung manuell bestätigt wird."
-
-#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
-msgid "A booking was confirmed manually"
-msgstr "Eine Buchung wurde manuell bestätigt"
-
-#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
-msgid "Booking {{booking.reference}} for {{event.name}} was confirmed manually."
-msgstr "Die Buchung {{booking.reference}} für {{event.name}} wurde manuell bestätigt."
-
-#: build/editor.js:1
-msgid "Send admin emails to"
-msgstr "Admin-Mails senden an"
-
-#: build/editor.js:1
-msgid "Standard recipients are configured in each email template."
-msgstr "Die Standardempfänger werden in der jeweiligen Mail-Vorlage festgelegt."
-
-#: build/editor.js:1
-msgid "Standard recipients"
-msgstr "Standardempfänger"
-
-#: build/editor.js:1
-msgid "Standard recipients and responsible person"
-msgstr "Standardempfänger und Verantwortliche"
-
-#: build/editor.js:1
-msgid "Only responsible person"
-msgstr "Nur Verantwortliche"
-
-#: build/editor.js:1
-msgid "Select a responsible person with an email address to receive admin emails."
-msgstr "Wähle eine verantwortliche Person mit E-Mail-Adresse aus, damit sie Admin-Mails erhält."
-
-#: build/editor.js:1
-msgid "Use responsible person as Reply-To"
-msgstr "Verantwortlichen als Reply-To angeben"
-
-#: src/editor/plugins/event/BookingSidebar/BookingFormWarning.tsx:1
-msgid "Bookings are unavailable. Select an existing registration form under Booking Forms."
-msgstr "Buchungen sind nicht möglich. Wähle unter Buchungsformulare ein vorhandenes Anmeldeformular aus."
-
-#: includes/Communication/Infrastructure/TiptapDocumentRenderer.php
-msgid "Date of birth"
-msgstr "Geburtsdatum"
-
-#: build/4540.js build/2159.js build/admin.js build/editor.js
-msgid "This block is not displayed when the booking total is zero or no payment information is available."
-msgstr "Dieser Block wird nicht angezeigt, wenn der Gesamtbetrag der Buchung null ist oder keine Zahlungsinformationen verfügbar sind."
-
-#: includes/Communication/Infrastructure/WpEmailOptions.php
-msgid "Email logo"
-msgstr "E-Mail-Logo"
-
-#: includes/Communication/Infrastructure/WpEmailOptions.php
-msgid "Enter HTML with {{content}} where the email message should appear. Use {{logo}} to insert the selected email logo."
-msgstr "HTML mit {{content}} für den E-Mail-Inhalt eingeben. Mit {{logo}} wird das ausgewählte E-Mail-Logo eingefügt."
-
-#: includes/Communication/Infrastructure/WpEmailOptions.php
-msgid "Select a PNG or JPEG image. Add {{logo}} to the email layout to embed it in outgoing emails."
-msgstr "Wähle ein PNG- oder JPEG-Bild. Füge {{logo}} im E-Mail-Layout ein, um es in ausgehende E-Mails einzubetten."
-
-#: includes/Communication/Infrastructure/WpEmailOptions.php
-msgid "Select a PNG or JPEG image from the media library."
-msgstr "Wähle ein PNG- oder JPEG-Bild aus der Mediathek."
-
-#: build/admin.js
-msgid "Select email logo"
-msgstr "E-Mail-Logo auswählen"
-
-#: build/admin.js
-msgid "Use this image"
-msgstr "Dieses Bild verwenden"
-
-#: build/admin.js
-msgid "Change image"
-msgstr "Bild ändern"
-
-#: build/admin.js
-msgid "Select image"
-msgstr "Bild auswählen"
-
-#: build/admin.js
-msgid "Remove image"
-msgstr "Bild entfernen"
-
-#: build/4540.js build/2159.js build/admin.js build/editor.js
-msgid "Import email"
-msgstr "E-Mail importieren"
-
-#: build/4540.js build/2159.js build/admin.js build/editor.js
-msgid "Export email"
-msgstr "E-Mail exportieren"
-
-#: build/4540.js build/2159.js build/admin.js build/editor.js
-msgid "The file is too large. The maximum size is 1 MB."
-msgstr "Die Datei ist zu groß. Die maximale Größe beträgt 1 MB."
-
-#: build/4540.js build/2159.js build/admin.js build/editor.js
-msgid "This file belongs to a different email type. Open the matching email template to import it."
-msgstr "Diese Datei gehört zu einem anderen E-Mail-Typ. Öffne die passende E-Mail-Vorlage für den Import."
-
-#: build/4540.js build/2159.js build/admin.js build/editor.js
-msgid "The file is invalid or contains unsupported email content."
-msgstr "Die Datei ist ungültig oder enthält nicht unterstützte E-Mail-Inhalte."
-
-#: build/4540.js build/2159.js build/admin.js build/editor.js
-msgid "Imports replace the subject and body in the editor. Save your changes to apply them."
-msgstr "Beim Import werden Betreff und Inhalt im Editor ersetzt. Speichere deine Änderungen, um sie zu übernehmen."
-
-#: build/4540.js build/2159.js build/admin.js build/editor.js
-msgid "Email imported. Review it and save your changes."
-msgstr "E-Mail importiert. Prüfe sie und speichere deine Änderungen."
-
-#: build/admin.js build/editor.js
-msgid "Attach event as iCal"
-msgstr "Veranstaltung als iCal anhängen"
-
-#: build/admin.js build/editor.js
-msgid "Include the event as an .ics calendar attachment with this email."
-msgstr "Die Veranstaltung als .ics-Kalenderdatei an diese E-Mail anhängen."
-
-#: build/admin.js build/editor.js
-msgid "Use booking settings default"
-msgstr "Standardeinstellung für Buchungen verwenden"
-
-#: build/admin.js build/editor.js
-msgid "Use global email template setting"
-msgstr "Einstellung der globalen E-Mail-Vorlage verwenden"
-
-#: includes/Booking/Infrastructure/WpBookingOptions.php
-msgid "Default for booking emails. Individual email templates and events can override this setting."
-msgstr "Standardeinstellung für Buchungs-E-Mails. Einzelne E-Mail-Vorlagen und Veranstaltungen können davon abweichen."
-
-#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
-msgid "Admin: booking denied"
-msgstr "Admin: Buchung abgelehnt"
-
-#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
-msgid "Sent to admins when a booking is denied."
-msgstr "Wird an Administratoren gesendet, wenn eine Buchung abgelehnt wird."
-
-#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
-msgid "A booking was denied"
-msgstr "Eine Buchung wurde abgelehnt"
-
-#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
-msgid "Booking {{booking.reference}} for {{event.name}} was denied."
-msgstr "Die Buchung {{booking.reference}} für {{event.name}} wurde abgelehnt."
-
-#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
-msgid "Admin: booking cancelled"
-msgstr "Admin: Buchung storniert"
-
-#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
-msgid "Sent to admins when a booking is cancelled."
-msgstr "Wird an Administratoren gesendet, wenn eine Buchung storniert wird."
-
-#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
-msgid "A booking was cancelled"
-msgstr "Eine Buchung wurde storniert"
-
-#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
-msgid "Booking {{booking.reference}} for {{event.name}} was cancelled."
-msgstr "Die Buchung {{booking.reference}} für {{event.name}} wurde storniert."

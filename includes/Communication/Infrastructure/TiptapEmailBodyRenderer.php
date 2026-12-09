@@ -7,6 +7,7 @@ namespace Contexis\Events\Communication\Infrastructure;
 use Contexis\Events\Communication\Application\Contracts\EmailBodyRenderer;
 use Contexis\Events\Communication\Application\DTOs\RenderedEmailBody;
 use Contexis\Events\Communication\Application\DTOs\TriggeredEmailContext;
+use Contexis\Events\Communication\Domain\Enums\EmailTarget;
 
 final readonly class TiptapEmailBodyRenderer implements EmailBodyRenderer
 {
@@ -16,7 +17,7 @@ final readonly class TiptapEmailBodyRenderer implements EmailBodyRenderer
     ) {
     }
 
-    public function render(string $body, TriggeredEmailContext $context): RenderedEmailBody
+    public function render(string $body, TriggeredEmailContext $context, EmailTarget $target = EmailTarget::CUSTOMER): RenderedEmailBody
     {
         if (!$this->documentRenderer->isTiptapDocument($body)) {
             return new RenderedEmailBody(
@@ -25,7 +26,7 @@ final readonly class TiptapEmailBodyRenderer implements EmailBodyRenderer
             );
         }
 
-        $document = $this->documentRenderer->render($body, $context);
+        $document = $this->documentRenderer->render($body, $context, $target);
 
         return new RenderedEmailBody(
             content: $this->tokenReplacer->replaceHtml(

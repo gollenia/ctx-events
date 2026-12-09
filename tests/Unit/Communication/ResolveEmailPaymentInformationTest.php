@@ -11,6 +11,7 @@ use Contexis\Events\Booking\Domain\ValueObjects\PriceSummary;
 use Contexis\Events\Booking\Domain\ValueObjects\RegistrationData;
 use Contexis\Events\Communication\Application\UseCases\ResolveEmailPaymentInformation;
 use Contexis\Events\Communication\Application\DTOs\TriggeredEmailContext;
+use Contexis\Events\Communication\Domain\Enums\EmailTarget;
 use Contexis\Events\Communication\Infrastructure\TiptapDocumentRenderer;
 use Contexis\Events\Event\Domain\ValueObjects\EventId;
 use Contexis\Events\Payment\Application\Contracts\PaymentQrGenerator;
@@ -62,6 +63,7 @@ function makePaymentInformationResolver(
     FakeTransactionRepository $transactionRepository,
     FakeGatewayRepository $gatewayRepository,
     Clock $clock,
+    ?PaymentQrGenerator $qrGenerator = null,
 ): ResolveEmailPaymentInformation {
     return new ResolveEmailPaymentInformation(
         transactionRepository: $transactionRepository,
@@ -72,7 +74,7 @@ function makePaymentInformationResolver(
             gatewayRepository: $gatewayRepository,
             clock: $clock,
         ),
-        paymentQrGenerator: new class implements PaymentQrGenerator {
+        paymentQrGenerator: $qrGenerator ?? new class implements PaymentQrGenerator {
             public function generate(Transaction $transaction, string $reference, string $format = 'svg'): string
             {
                 return 'data:image/png;base64,' . base64_encode('png-payment-qr');
@@ -210,6 +212,38 @@ test('renders the payment information mail block with an inline QR image', funct
         ->and($rendered->inlineAttachments[0]->content)->toBe('png-payment-qr');
 });
 
+test('admin offline payment information retains bank details without creating a QR code', function () {
+    $bookingRepository = FakeBookingRepository::empty();
+    $bookingId = $bookingRepository->save(makeEmailPaymentInformationBooking());
+    $booking = makeEmailPaymentInformationBooking()->withId($bookingId);
+    $transactions = FakeTransactionRepository::withTransactions(Transaction::forBankTransfer(
+        bookingId: $bookingId,
+        amount: Price::from(5000, Currency::fromCode('EUR')),
+        gateway: 'offline',
+        bankData: BankData::fromValues('Example GmbH', 'AT611904300234573201', 'BKAUATWW', 'Example Bank'),
+    ));
+    $qrGenerator = Mockery::mock(PaymentQrGenerator::class);
+    $qrGenerator->shouldNotReceive('generate');
+    $renderer = new TiptapDocumentRenderer(makePaymentInformationResolver(
+        $bookingRepository, $transactions,
+        FakeGatewayRepository::withGateways([new FakePaymentGateway(id: 'offline')]),
+        makeEmailPaymentInformationClock(), $qrGenerator,
+    ));
+
+    $rendered = $renderer->render(
+        json_encode(['type' => 'doc', 'content' => [['type' => 'paymentInformation']]], JSON_THROW_ON_ERROR),
+        new TriggeredEmailContext(
+            booking: $booking, event: FakeEventFactory::create(1), attendees: AttendeeCollection::empty(),
+            transactions: \Contexis\Events\Payment\Domain\TransactionCollection::empty(),
+        ),
+        EmailTarget::ADMIN,
+    );
+
+    expect($rendered->html)->toContain('Payment method', 'Amount', 'Example GmbH', 'AT611904300234573201')
+        ->not->toContain('cid:ctx-payment-qr-', 'Complete your payment')
+        ->and($rendered->inlineAttachments)->toBeEmpty();
+});
+
 test('renders a durable booking payment link instead of the Mollie checkout URL', function () {
     $bookingRepository = FakeBookingRepository::empty();
     $booking = makeEmailPaymentInformationBooking('mollie');
@@ -254,6 +288,19 @@ test('renders a durable booking payment link instead of the Mollie checkout URL'
     expect($rendered->html)
         ->toContain('https://events.example.test/?ctx_events_booking_payment=BOOK-PAYMENT-1')
         ->not->toContain('www.mollie.com/checkout/short-lived');
+
+    $admin = $renderer->render(
+        json_encode(['type' => 'doc', 'content' => [['type' => 'paymentInformation']]], JSON_THROW_ON_ERROR),
+        new TriggeredEmailContext(
+            booking: $booking, event: FakeEventFactory::create(1), attendees: AttendeeCollection::empty(),
+            transactions: \Contexis\Events\Payment\Domain\TransactionCollection::empty(),
+        ),
+        EmailTarget::ADMIN,
+    );
+
+    expect($admin->html)->toContain('Payment method', 'Amount')
+        ->not->toContain('ctx_events_booking_payment', 'Complete your payment', 'www.mollie.com/checkout/short-lived')
+        ->and($admin->inlineAttachments)->toBeEmpty();
 });
 
 if (!function_exists('site_url')) {

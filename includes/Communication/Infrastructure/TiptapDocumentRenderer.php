@@ -16,6 +16,7 @@ use Contexis\Events\Communication\Infrastructure\Tiptap\RegistrationDataNode;
 use Contexis\Events\Communication\Infrastructure\Tiptap\TextColorMark;
 use Contexis\Events\Communication\Infrastructure\Tiptap\UnderlineMark;
 use Contexis\Events\Communication\Domain\ValueObjects\EmailInlineAttachment;
+use Contexis\Events\Communication\Domain\Enums\EmailTarget;
 use Contexis\Events\Form\Domain\FormRepository;
 use Contexis\Events\Shared\Domain\ValueObjects\Price;
 use Tiptap\Editor;
@@ -44,7 +45,7 @@ final class TiptapDocumentRenderer
         return is_array($decoded) && ($decoded['type'] ?? null) === 'doc';
     }
 
-    public function render(string $body, TriggeredEmailContext $context): TiptapRenderedDocument
+    public function render(string $body, TriggeredEmailContext $context, EmailTarget $target = EmailTarget::CUSTOMER): TiptapRenderedDocument
     {
         $inlineAttachments = [];
         $html = (new Editor([
@@ -70,8 +71,8 @@ final class TiptapDocumentRenderer
                     'renderAttendeeTable' => fn (): string => $this->renderAttendeeTable($context),
                 ]),
                 new PaymentInformationNode([
-                    'renderPaymentInformation' => function () use ($context, &$inlineAttachments): string {
-                        return $this->renderPaymentInformation($context, $inlineAttachments);
+                    'renderPaymentInformation' => function () use ($context, $target, &$inlineAttachments): string {
+                        return $this->renderPaymentInformation($context, $target, $inlineAttachments);
                     },
                 ]),
                 new ColorBoxNode(),
@@ -163,13 +164,13 @@ final class TiptapDocumentRenderer
     }
 
     /** @param list<EmailInlineAttachment> $inlineAttachments */
-    private function renderPaymentInformation(TriggeredEmailContext $context, array &$inlineAttachments): string
+    private function renderPaymentInformation(TriggeredEmailContext $context, EmailTarget $target, array &$inlineAttachments): string
     {
         if ($this->paymentInformation === null) {
             return '';
         }
 
-        $payment = $this->paymentInformation->execute($context->booking);
+        $payment = $this->paymentInformation->execute($context->booking, $target);
         if ($payment === null) {
             return '';
         }
@@ -195,7 +196,7 @@ final class TiptapDocumentRenderer
 
         $content = '<table style="border-collapse:collapse;width:100%;margin:12px 0;"><tbody>' . implode('', $rows) . '</tbody></table>';
 
-        if ($transaction->checkoutUrl !== null) {
+        if ($target !== EmailTarget::ADMIN && $transaction->checkoutUrl !== null) {
             $content .= sprintf(
                 '<p style="margin:16px 0;"><a href="%s" style="display:inline-block;padding:10px 16px;background:#2271b1;color:#ffffff;text-decoration:none;border-radius:3px;">%s</a></p>',
                 // Never mail Mollie's short-lived checkout URL. This stable

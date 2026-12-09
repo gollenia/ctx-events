@@ -31,7 +31,7 @@ final class AttendeeFactory
 			$metadata = is_array($item['metadata'] ?? null) ? $item['metadata'] : [];
 
 			$personName = $this->getPersonName($metadata);
-            $birthDate = $this->getBithdate($metadata);
+            $birthDate = AttendeeBirthDate::fromMetadata($metadata);
             $status = AttendeeStatus::tryFrom((string) ($item['status'] ?? AttendeeStatus::ACTIVE->value))
                 ?? AttendeeStatus::ACTIVE;
 
@@ -85,7 +85,7 @@ final class AttendeeFactory
             ticketId: $ticketId,
             ticketPrice: $ticket->price->withAmount($ticketPriceCents),
             name: $name,
-			birthDate: $this->getBithdate($metadata),
+			birthDate: AttendeeBirthDate::fromMetadata($metadata),
             metadata: $metadata,
             status: $status,
             id: isset($payload['id']) ? AttendeeId::from((int) $payload['id']) : null,
@@ -105,15 +105,4 @@ final class AttendeeFactory
 		return new PersonName($firstName, $lastName);
 	}
 
-	/** @param array<string, mixed> $metadata */
-	private function getBithdate(array $metadata): ?\DateTimeImmutable
-	{
-		if (!isset($metadata['birth_date']) || !is_string($metadata['birth_date'])) {
-			return null;
-		}
-
-		return \DateTimeImmutable::createFromFormat('Y-m-d', $metadata['birth_date']) ?: null;
-	}
-
-   
 }

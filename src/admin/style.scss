@@ -7,6 +7,13 @@
 }
 
 .ctx-events-settings {
+	.components-snackbar-list.ctx-events-settings-snackbars {
+		position: fixed;
+		bottom: 24px;
+		right: 24px;
+		width: auto;
+	}
+
 	h1 {
 		
     	font-weight: 600;

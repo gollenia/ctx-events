@@ -44,6 +44,7 @@ function makeTriggeredEmailProcessor(
     ?FakeEventMailTemplateOverrideStore $eventOverrideStore = null,
     ?FakePersonRepository $personRepository = null,
     ?FakeEventMailSettingsProvider $eventMailSettingsProvider = null,
+    ?\Contexis\Events\Communication\Application\Contracts\EmailBodyRenderer $bodyRenderer = null,
 ): SendBookingEmails {
     $personRepository ??= new FakePersonRepository();
 
@@ -62,7 +63,7 @@ function makeTriggeredEmailProcessor(
         $eventMailSettingsProvider ?? new FakeEventMailSettingsProvider(),
         new IcalEventCalendarExporter(),
         $bookingOptions ?? new FakeBookingOptions(),
-        new TiptapEmailBodyRenderer(
+        $bodyRenderer ?? new TiptapEmailBodyRenderer(
             new TiptapDocumentRenderer(),
             new EmailTemplateTokenReplacer(),
         ),
@@ -75,6 +76,29 @@ function makeTriggeredEmailProcessor(
         $emailSender
     );
 }
+
+test('passes each template target to the email body renderer', function (): void {
+    $event = FakeEventFactory::create(209);
+    $bookings = FakeBookingRepository::empty();
+    $bookingId = $bookings->save(FakeMailBookingFactory::create($event->id));
+    $renderer = Mockery::mock(\Contexis\Events\Communication\Application\Contracts\EmailBodyRenderer::class);
+    $rendered = new \Contexis\Events\Communication\Application\DTOs\RenderedEmailBody(content: 'Message', isHtml: false);
+    $renderer->shouldReceive('render')->once()->withArgs(static fn ($body, $context, $target): bool => $target === \Contexis\Events\Communication\Domain\Enums\EmailTarget::CUSTOMER)->andReturn($rendered);
+    $renderer->shouldReceive('render')->once()->withArgs(static fn ($body, $context, $target): bool => $target === \Contexis\Events\Communication\Domain\Enums\EmailTarget::ADMIN)->andReturn($rendered);
+    $processor = makeTriggeredEmailProcessor(
+        $bookings, FakeEventRepository::one($event), FakeAttendeeRepository::empty(),
+        FakeTransactionRepository::empty(), new FakeEmailSender(),
+        overrideStore: new FakeEmailTemplateOverrideStore([
+            EmailTemplateKey::ADMIN_BOOKING_CONFIRMED_MANUAL->value => [
+                'recipientConfig' => ['sendToBookingAdmin' => true, 'sendToWpAdmin' => false],
+            ],
+        ]),
+        bookingOptions: new FakeBookingOptions(adminNotificationEmail: Email::tryFrom('admin@example.com')),
+        bodyRenderer: $renderer,
+    );
+
+    $processor->trigger(EmailTrigger::BOOKING_CONFIRMED_MANUAL, $bookingId);
+});
 
 test('sends customer and admin emails when a booking is manually confirmed', function () {
     $event = FakeEventFactory::create(209);

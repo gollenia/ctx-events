@@ -7,6 +7,7 @@ namespace Contexis\Events\Communication\Application\UseCases;
 use Contexis\Events\Booking\Application\UseCases\ResolveBookingPaymentLink;
 use Contexis\Events\Booking\Domain\Booking;
 use Contexis\Events\Communication\Application\DTOs\EmailPaymentInformation;
+use Contexis\Events\Communication\Domain\Enums\EmailTarget;
 use Contexis\Events\Payment\Application\Contracts\PaymentQrGenerator;
 use Contexis\Events\Payment\Domain\Enums\TransactionStatus;
 use Contexis\Events\Payment\Domain\GatewayRepository;
@@ -25,7 +26,7 @@ final readonly class ResolveEmailPaymentInformation
     ) {
     }
 
-    public function execute(Booking $booking): ?EmailPaymentInformation
+    public function execute(Booking $booking, EmailTarget $target = EmailTarget::CUSTOMER): ?EmailPaymentInformation
     {
         if ($booking->id === null || $booking->priceSummary->isFree()) {
             return null;
@@ -52,7 +53,7 @@ final readonly class ResolveEmailPaymentInformation
         return new EmailPaymentInformation(
             transaction: $transaction,
             gatewayTitle: $gateway->getTitle(),
-            qrCodePng: $transaction->isOffline()
+            qrCodePng: $target !== EmailTarget::ADMIN && $transaction->isOffline()
                 ? $this->createQrCode($transaction, $booking->reference->toString())
                 : null,
         );

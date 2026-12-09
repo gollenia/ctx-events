@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Contexis\Events\Booking\Infrastructure\Mapper;
 
 use Contexis\Events\Booking\Domain\Attendee;
+use Contexis\Events\Booking\Application\Services\AttendeeBirthDate;
 use Contexis\Events\Booking\Domain\Enums\AttendeeStatus;
 use Contexis\Events\Booking\Domain\ValueObjects\AttendeeId;
 use Contexis\Events\Event\Domain\ValueObjects\TicketId;
@@ -20,11 +21,7 @@ final class AttendeeMapper
     public static function map(array $row): Attendee
     {
         $metadata  = json_decode($row['metadata'] ?? '{}', true) ?? [];
-        $birthDate = null;
-
-        if (isset($metadata['birth_date'])) {
-            $birthDate = \DateTimeImmutable::createFromFormat('Y-m-d', $metadata['birth_date']) ?: null;
-        }
+        $birthDate = AttendeeBirthDate::fromMetadata($metadata);
 
         $firstName = $metadata['first_name'] ?? $row['first_name'] ?? null;
         $lastName  = $metadata['last_name'] ?? $row['last_name'] ?? null;

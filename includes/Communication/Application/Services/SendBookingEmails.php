@@ -191,7 +191,7 @@ final readonly class SendBookingEmails implements BookingEmailTrigger
         array $attachments,
         EventMailSettings $eventMailSettings,
     ): BookingEmailResult {
-        $renderedBody = $this->emailBodyRenderer->render($definition->body, $context);
+        $renderedBody = $this->emailBodyRenderer->render($definition->body, $context, $definition->target);
         $email = new ResolvedEmail(
             to: $recipient,
             subject: $this->tokenReplacer->replace($definition->subject ?? '', $context),

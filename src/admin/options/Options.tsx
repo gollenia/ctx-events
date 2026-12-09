@@ -1,16 +1,21 @@
 import apiFetch from '@wordpress/api-fetch';
 import {
 	Button,
+	Flex,
+	FlexItem,
 	Notice,
 	SelectControl,
+	SnackbarList,
 	Spinner,
 	TabPanel,
 	TextareaControl,
 	TextControl,
 	ToggleControl,
 } from '@wordpress/components';
+import { useDispatch, useSelect } from '@wordpress/data';
 import { useEffect, useMemo, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { store as noticesStore } from '@wordpress/notices';
 import CodeField, { type CodeEditorSettings, type CodeMode } from './CodeField';
 import MediaField from './MediaField';
 
@@ -34,6 +39,8 @@ type OptionField = {
 };
 
 type NoticeState = string | null;
+
+const savedNoticeId = 'ctx-events-settings-saved';
 
 const groupBy = <T,>(items: T[], keyFn: (item: T) => string) => {
 	return items.reduce<Record<string, T[]>>((acc, item) => {
@@ -85,7 +92,14 @@ const renderFieldControl = (
 
 	switch (type) {
 		case 'media':
-			return <MediaField label={label} description={description} value={Number(value) || 0} onChange={onChange} />;
+			return (
+				<MediaField
+					label={label}
+					description={description}
+					value={Number(value) || 0}
+					onChange={onChange}
+				/>
+			);
 		case 'bool':
 		case 'boolean':
 			return (
@@ -155,8 +169,15 @@ const Options = ({ codeEditors }: { codeEditors: CodeEditorSettings }) => {
 	const [fields, setFields] = useState<OptionField[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [saving, setSaving] = useState(false);
-	const [notice, setNotice] = useState<NoticeState>(null);
 	const [error, setError] = useState<NoticeState>(null);
+	const { createSuccessNotice, removeNotice } = useDispatch(noticesStore);
+	const notices = useSelect(
+		(select) =>
+			select(noticesStore)
+				.getNotices()
+				.filter((notice) => notice.id === savedNoticeId),
+		[],
+	);
 
 	useEffect(() => {
 		setLoading(true);
@@ -193,7 +214,7 @@ const Options = ({ codeEditors }: { codeEditors: CodeEditorSettings }) => {
 
 	const handleSave = () => {
 		setSaving(true);
-		setNotice(null);
+		removeNotice(savedNoticeId);
 		setError(null);
 
 		const values = fields.reduce<Record<string, unknown>>((acc, field) => {
@@ -207,7 +228,13 @@ const Options = ({ codeEditors }: { codeEditors: CodeEditorSettings }) => {
 			data: { values },
 		})
 			.then(() => {
-				setNotice(__('Einstellungen wurden gespeichert.', 'ctx-events'));
+				createSuccessNotice(
+					__('Einstellungen wurden gespeichert.', 'ctx-events'),
+					{
+						id: savedNoticeId,
+						type: 'snackbar',
+					},
+				);
 			})
 			.catch((error: { message?: string }) => {
 				setError(
@@ -236,11 +263,11 @@ const Options = ({ codeEditors }: { codeEditors: CodeEditorSettings }) => {
 				</Notice>
 			) : null}
 
-			{notice ? (
-				<Notice status="success" isDismissible onRemove={() => setNotice(null)}>
-					{notice}
-				</Notice>
-			) : null}
+			<SnackbarList
+				className="ctx-events-settings-snackbars"
+				notices={notices}
+				onRemove={removeNotice}
+			/>
 
 			<TabPanel className="ctx-events-settings-tabs" tabs={tabs}>
 				{(tab) => {
@@ -254,14 +281,17 @@ const Options = ({ codeEditors }: { codeEditors: CodeEditorSettings }) => {
 					);
 
 					return (
-						<div className="ctx-events-settings-tab-panel">
+						<Flex direction="column" gap={4}>
 							{Object.entries(sections).map(([sectionId, sectionFields]) => {
 								const sectionLabel = sectionFields[0]?.section_label || null;
 
 								return (
-									<div key={sectionId} className="ctx-events-settings-section">
+									<FlexItem
+										key={sectionId}
+										className="ctx-events-settings-section"
+									>
 										{sectionLabel ? <h2>{sectionLabel}</h2> : null}
-										<div>
+										<Flex direction="column" gap={4}>
 											{sectionFields.map((field) => (
 												<div
 													key={field.key}
@@ -275,11 +305,11 @@ const Options = ({ codeEditors }: { codeEditors: CodeEditorSettings }) => {
 													)}
 												</div>
 											))}
-										</div>
-									</div>
+										</Flex>
+									</FlexItem>
 								);
 							})}
-						</div>
+						</Flex>
 					);
 				}}
 			</TabPanel>

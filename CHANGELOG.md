@@ -2,7 +2,18 @@
 
 All notable changes to this project are documented in this file.
 
-## Unreleased
+## 1.2.2
+
+### Changed
+
+- Hide payment links and bank-transfer QR codes in administrator emails while keeping payment details visible.
+- Improve the settings layout and show a snackbar after saving.
+- Update German translations for booking and email administration.
+
+### Fixed
+
+- Recognize birth dates stored under the `birthdate` form field in attendee details and booking emails.
+- Stack upcoming event cards on mobile screens.
 
 ## 1.2.1
 
