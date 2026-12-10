@@ -75,6 +75,24 @@ final class ReconcilePendingTransactions
             }
         }
 
+        foreach ($this->findReconcilableTransactions->findExpiredTransactionsForPendingBookings() as $transaction) {
+            $synchronize = fn () => $this->syncBookingFromTransaction->reconcilePreviouslyExpired(
+                $transaction,
+                Actor::system('Transaction reconciliation'),
+            );
+            $booking = $this->bookings?->find($transaction->bookingId);
+            if ($booking === null || $this->capacityLock === null) {
+                $synchronize();
+                continue;
+            }
+
+            try {
+                $this->capacityLock->run($booking->eventId, $synchronize);
+            } catch (\RuntimeException) {
+                continue;
+            }
+        }
+
         return $updated;
     }
 
@@ -88,12 +106,11 @@ final class ReconcilePendingTransactions
         }
 
         $gateway = $this->gatewayRepository->find($booking->gateway ?? '');
-        if (!$gateway instanceof ReservesBookingCapacity) {
-            return 0;
-        }
-
         $transactions = $this->transactionRepository->findByBookingId($bookingId)->toArray();
         if ($booking->paymentAttemptInProgress !== null) {
+            if (!$gateway instanceof ReservesBookingCapacity) {
+                return 0;
+            }
             try {
                 $outstanding = $booking->priceSummary->finalPrice;
                 foreach ($transactions as $transaction) {
@@ -110,7 +127,7 @@ final class ReconcilePendingTransactions
 
         $updated = 0;
         foreach ($transactions as $transaction) {
-            if ($transaction->status !== TransactionStatus::PENDING) {
+            if ($transaction->status !== TransactionStatus::PENDING || $gateway === null) {
                 continue;
             }
 

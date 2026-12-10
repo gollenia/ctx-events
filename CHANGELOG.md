@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.3.3
+
+### Changed
+
+- Replace the event location selector with a compact menu and show whether the token inserts the venue name or address.
+- Move the compact import and export buttons to the email editor footer and shorten the reset label.
+
+### Fixed
+
+- Mark the booking as expired when its payment expires, including after the event. Reconcile previously expired payments whose bookings are still pending.
+
 ## 1.3.2
 
 ### Added

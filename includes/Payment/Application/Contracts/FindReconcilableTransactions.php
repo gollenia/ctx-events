@@ -13,4 +13,7 @@ interface FindReconcilableTransactions
 
     /** @return Transaction[] */
     public function findPendingForReconciliation(\DateTimeImmutable $now): array;
+
+    /** @return list<Transaction> */
+    public function findExpiredTransactionsForPendingBookings(): array;
 }

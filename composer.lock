@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0de6915d126db6e51c6c572bb6c02894",
+    "content-hash": "caf37b69bc51d86509dc614dbd917a1c",
     "packages": [
         {
             "name": "chillerlan/php-qrcode",

@@ -5853,3 +5853,15 @@ msgstr "Stornokosten (im Gesamtpreis enthalten)"
 #: src/shared/emails/extensions.ts:217
 msgid "Example"
 msgstr "Beispiel"
+
+#: src/shared/emails/MailTokenView.tsx:18
+msgid "Event address"
+msgstr "Veranstaltungsadresse"
+
+#: src/shared/emails/EmailTemplateEditor.tsx:22
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+#: src/shared/emails/EmailTemplateTransfer.tsx:60
+msgid "Import"
+msgstr "Importieren"

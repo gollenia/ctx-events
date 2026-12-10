@@ -29,4 +29,12 @@ final class FakeReconcilableTransactionFinder implements FindReconcilableTransac
                 && $transaction->hasExpiredAt($now)
         ));
     }
+
+    public function findExpiredTransactionsForPendingBookings(): array
+    {
+        return array_values(array_filter(
+            $this->transactions,
+            static fn (Transaction $transaction): bool => $transaction->status === \Contexis\Events\Payment\Domain\Enums\TransactionStatus::EXPIRED,
+        ));
+    }
 }

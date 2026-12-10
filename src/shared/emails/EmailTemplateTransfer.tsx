@@ -7,10 +7,11 @@ import { exportTemplate, importTemplate, validateTemplateBody } from './template
 
 const MAX_FILE_SIZE = 1024 * 1024;
 
-export default function TemplateTransfer({ template, editor, onChange }: {
+export default function EmailTemplateTransfer({ template, editor, onChange, disabled }: {
 	template: MailTemplate;
 	editor: Editor | null;
 	onChange: (template: MailTemplate) => void;
+	disabled: boolean;
 }) {
 	const input = useRef<HTMLInputElement | null>(null);
 	const [error, setError] = useState('');
@@ -47,15 +48,26 @@ export default function TemplateTransfer({ template, editor, onChange }: {
 	};
 
 	return (
-		<div className="ctx-email-editor__field">
-			<Button variant="secondary" onClick={() => input.current?.click()} disabled={!editor}>{__('Import email', 'ctx-events')}</Button>{' '}
-			<Button variant="secondary" onClick={download}>{__('Export email', 'ctx-events')}</Button>
+		<div className="ctx-email-editor__transfer">
+			<div className="ctx-email-editor__transfer-buttons">
+				<Button
+					variant="secondary"
+					size="small"
+					onClick={() => input.current?.click()}
+					disabled={disabled || !editor}
+					description={__('Imports replace the subject and body in the editor. Save your changes to apply them.', 'ctx-events')}
+				>
+					{__('Import', 'ctx-events')}
+				</Button>
+				<Button variant="secondary" size="small" onClick={download} disabled={disabled}>
+					{__('Export', 'ctx-events')}
+				</Button>
+			</div>
 			<input ref={input} type="file" accept=".json,application/json" hidden onChange={(event) => {
 				const file = event.currentTarget.files?.[0];
 				event.currentTarget.value = '';
 				void upload(file);
 			}} />
-			<p className="ctx-email-editor__hint">{__('Imports replace the subject and body in the editor. Save your changes to apply them.', 'ctx-events')}</p>
 			{error && <Notice status="error" isDismissible={false}>{error}</Notice>}
 			{success && <Notice status="success" isDismissible={false}>{__('Email imported. Review it and save your changes.', 'ctx-events')}</Notice>}
 		</div>

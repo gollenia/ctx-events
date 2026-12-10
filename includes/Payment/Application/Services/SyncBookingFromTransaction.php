@@ -40,12 +40,6 @@ final class SyncBookingFromTransaction
             throw new \DomainException("Booking not found for transaction: {$transaction->externalId}");
         }
 
-        $event = $this->eventRepository->find($booking->eventId);
-
-        if ($event !== null && $event->isPast($this->clock->now())) {
-            return;
-        }
-
         $targetStatus = $this->targetStatus($transaction, $booking->status, $booking->priceSummary->finalPrice->amountCents);
 
         if ($targetStatus === BookingStatus::EXPIRED && ($booking->paymentAttemptInProgress !== null
@@ -61,7 +55,14 @@ final class SyncBookingFromTransaction
             return;
         }
 
+        $event = $this->eventRepository->find($booking->eventId);
+        $eventIsPast = $event !== null && $event->isPast($this->clock->now());
+        if ($eventIsPast && $targetStatus === BookingStatus::APPROVED) {
+            return;
+        }
+
         $trigger = match (true) {
+            $eventIsPast => null,
             $targetStatus === BookingStatus::APPROVED => EmailTrigger::BOOKING_CONFIRMED_ONLINE,
             $transaction->gateway === 'offline' => EmailTrigger::BOOKING_OFFLINE_EXPIRED,
             default => EmailTrigger::BOOKING_PAYMENT_FAILED,
@@ -100,7 +101,23 @@ final class SyncBookingFromTransaction
         $this->changeStatus($booking, BookingStatus::EXPIRED, $actor, EmailTrigger::BOOKING_PAYMENT_FAILED);
     }
 
-    private function changeStatus(Booking $booking, BookingStatus $targetStatus, Actor $actor, EmailTrigger $trigger): void
+    public function reconcilePreviouslyExpired(Transaction $transaction, Actor $actor): void
+    {
+        $booking = $this->bookingRepository->find($transaction->bookingId);
+        if ($booking === null || $booking->status !== BookingStatus::PENDING) {
+            return;
+        }
+
+        foreach ($booking->logEntries ?? [] as $entry) {
+            if ($entry->eventType === BookingLogEvent::Restored && $entry->timestamp >= $transaction->createdAt) {
+                return;
+            }
+        }
+
+        $this->execute($transaction, $actor);
+    }
+
+    private function changeStatus(Booking $booking, BookingStatus $targetStatus, Actor $actor, ?EmailTrigger $trigger): void
     {
         $eventType = $targetStatus === BookingStatus::APPROVED
             ? BookingLogEvent::Approved
@@ -117,6 +134,10 @@ final class SyncBookingFromTransaction
 
         $bookingId = $booking->id ?? throw new \RuntimeException('Booking has no ID');
         $this->bookingRepository->updateStatus($bookingId, $targetStatus, $updatedBooking->logEntries);
+
+        if ($trigger === null) {
+            return;
+        }
 
         $emailResult = $this->bookingEmailTrigger->trigger($trigger, $bookingId);
 

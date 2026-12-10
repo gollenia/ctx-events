@@ -103,8 +103,21 @@
 }
 
 .ctx-email-editor__surface .ctx-email-token__display {
-	min-height: 24px;
-	font-size: inherit;
+	display: inline-flex;
+}
+
+.ctx-email-editor__surface .ctx-email-token__display .components-dropdown-menu__toggle {
+	width: 16px;
+	min-width: 16px;
+	height: 16px;
+	min-height: 16px;
+	padding: 0;
+	color: inherit;
+}
+
+.ctx-email-editor__surface .ctx-email-token__display .components-dropdown-menu__toggle svg {
+	width: 16px;
+	height: 16px;
 }
 
 .ctx-email-editor__surface .ctx-email-block {
@@ -233,7 +246,24 @@
 	padding: 8px;
 }
 
+.ctx-email-editor__footer {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 12px;
+	padding-top: 12px;
+	border-top: 1px solid #dcdcde;
+}
+
+.ctx-email-editor__transfer-buttons,
 .ctx-email-editor__actions {
 	display: flex;
-	justify-content: flex-end;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.ctx-email-editor__actions {
+	margin-inline-start: auto;
 }

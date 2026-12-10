@@ -1,5 +1,5 @@
 import { EditorContent } from '@tiptap/react';
-import { Button, Flex, Notice, SelectControl, TextControl, ToggleControl } from '@wordpress/components';
+import { Button, Notice, SelectControl, TextControl, ToggleControl } from '@wordpress/components';
 import { useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
@@ -9,7 +9,7 @@ import SubjectField from './SubjectField';
 import { getThemeTextColors } from './themeColors';
 import useBodyEditor from './useBodyEditor';
 import useSubjectMentions from './useSubjectMentions';
-import TemplateTransfer from './TemplateTransfer';
+import EmailTemplateTransfer from './EmailTemplateTransfer';
 
 const EmailTemplateEditor = ({
 	template,
@@ -19,7 +19,7 @@ const EmailTemplateEditor = ({
 	onClose,
 	saving = false,
 	error = null,
-	resetLabel = __('Reset to preset', 'ctx-events'),
+	resetLabel = __('Reset', 'ctx-events'),
 	saveLabel = __('Save changes', 'ctx-events'),
 	closeLabel = __('Close', 'ctx-events'),
 	showEnabledToggle = true,
@@ -37,7 +37,6 @@ const EmailTemplateEditor = ({
 	return (
 		<div className="ctx-email-editor">
 			<p className="ctx-email-editor__description">{template.description}</p>
-			<TemplateTransfer template={template} editor={bodyEditor.editor} onChange={onChange} />
 			{error ? (
 				<Notice status="error" isDismissible={false}>
 					{error}
@@ -99,27 +98,29 @@ const EmailTemplateEditor = ({
 				</div>
 			</div>
 
-			<div className="ctx-email-editor__actions">
-				<Flex justify="space-between">
-					<div>
-						{onReset ? (
-							<Button variant="tertiary" onClick={onReset} disabled={saving}>
-								{resetLabel}
-							</Button>
-						) : null}
-					</div>
-					<Flex gap={2}>
-						{onClose ? (
-							<Button variant="secondary" onClick={onClose} disabled={saving}>
-								{closeLabel}
-							</Button>
-						) : null}
-						<Button variant="primary" onClick={onSave} isBusy={saving} disabled={saving}>
-							{saveLabel}
+			<footer className="ctx-email-editor__footer">
+				<EmailTemplateTransfer
+					template={template}
+					editor={bodyEditor.editor}
+					onChange={onChange}
+					disabled={saving}
+				/>
+				<div className="ctx-email-editor__actions">
+					{onReset ? (
+						<Button variant="tertiary" onClick={onReset} disabled={saving}>
+							{resetLabel}
 						</Button>
-					</Flex>
-				</Flex>
-			</div>
+					) : null}
+					{onClose ? (
+						<Button variant="secondary" onClick={onClose} disabled={saving}>
+							{closeLabel}
+						</Button>
+					) : null}
+					<Button variant="primary" onClick={onSave} isBusy={saving} disabled={saving}>
+						{saveLabel}
+					</Button>
+				</div>
+			</footer>
 		</div>
 	);
 };

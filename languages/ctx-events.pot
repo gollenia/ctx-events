@@ -5805,3 +5805,15 @@ msgstr ""
 #: src/shared/emails/extensions.ts:217
 msgid "Example"
 msgstr ""
+
+#: src/shared/emails/MailTokenView.tsx:18
+msgid "Event address"
+msgstr ""
+
+#: src/shared/emails/EmailTemplateEditor.tsx:22
+msgid "Reset"
+msgstr ""
+
+#: src/shared/emails/EmailTemplateTransfer.tsx:60
+msgid "Import"
+msgstr ""

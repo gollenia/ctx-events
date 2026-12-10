@@ -1,5 +1,7 @@
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
+import { DropdownMenu } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { chevronDownSmall } from '@wordpress/icons';
 import { EMAIL_TEMPLATE_TOKENS } from './tiptap';
 
 const EVENT_LOCATION_TOKEN = '{{event.location}}';
@@ -10,6 +12,10 @@ export const MailTokenView = ({
 	editor,
 }: NodeViewProps) => {
 	const { token, label, includeAddress } = node.attrs;
+	const isLocation = token === EVENT_LOCATION_TOKEN;
+	const showsAddress = includeAddress === true;
+	const locationLabel = __('Event location', 'ctx-events');
+	const addressLabel = __('Event address', 'ctx-events');
 	const translatedLabel = EMAIL_TEMPLATE_TOKENS.find(
 		(item) => item.token === token,
 	)?.label;
@@ -20,22 +26,29 @@ export const MailTokenView = ({
 			className="ctx-email-token"
 			contentEditable={false}
 		>
-			{translatedLabel || label || token}
-			{token === EVENT_LOCATION_TOKEN && (
-				<select
+			{isLocation && showsAddress ? addressLabel : translatedLabel || label || token}
+			{isLocation && editor.isEditable && (
+				<DropdownMenu
 					className="ctx-email-token__display"
-					aria-label={__('Event location display', 'ctx-events')}
-					disabled={!editor.isEditable}
-					value={includeAddress === true ? 'address' : 'name'}
-					onChange={(event) =>
-						updateAttributes({
-							includeAddress: event.currentTarget.value === 'address',
-						})
-					}
-				>
-					<option value="name">{__('Name only', 'ctx-events')}</option>
-					<option value="address">{__('Name and full address', 'ctx-events')}</option>
-				</select>
+					icon={chevronDownSmall}
+					label={__('Event location display', 'ctx-events')}
+					popoverProps={{ placement: 'bottom-start' }}
+					toggleProps={{ showTooltip: false, size: 'small' }}
+					controls={[
+						{
+							title: locationLabel,
+							role: 'menuitemradio',
+							isActive: !showsAddress,
+							onClick: () => updateAttributes({ includeAddress: false }),
+						},
+						{
+							title: addressLabel,
+							role: 'menuitemradio',
+							isActive: showsAddress,
+							onClick: () => updateAttributes({ includeAddress: true }),
+						},
+					]}
+				/>
 			)}
 		</NodeViewWrapper>
 	);

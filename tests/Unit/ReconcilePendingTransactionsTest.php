@@ -295,7 +295,7 @@ test('reconciliation does not expire a booking when a newer pending transaction 
         ->and($bookingEmailTrigger->calls)->toBe([]);
 });
 
-test('reconciliation leaves past-event bookings untouched even when the transaction expires', function () {
+test('reconciliation expires the entire past-event booking without sending an email', function (bool $alreadyExpired) {
     $bookingRepository = FakeBookingRepository::empty();
     $bookingId = $bookingRepository->save(makeReconcileOnlineBooking());
 
@@ -308,6 +308,9 @@ test('reconciliation leaves past-event bookings untouched even when the transact
         gatewayUrl: \Uri\Rfc3986\Uri::parse('https://gateway.example.test/pay/tr_past_event_expired'),
         expiresAt: new DateTimeImmutable('2026-03-16 11:00:00'),
     );
+    if ($alreadyExpired) {
+        $transaction = $transaction->expire();
+    }
     $transactionRepository = FakeTransactionRepository::withTransactions($transaction);
     $bookingEmailTrigger = new FakeBookingEmailTrigger();
 
@@ -330,11 +333,11 @@ test('reconciliation leaves past-event bookings untouched even when the transact
         clock: makeReconcileClock(),
     );
 
-    expect($useCase->execute())->toBe(1)
+    expect($useCase->execute())->toBe($alreadyExpired ? 0 : 1)
         ->and($transactionRepository->findByExternalId('tr_past_event_expired')?->status)->toBe(TransactionStatus::EXPIRED)
-        ->and($bookingRepository->find($bookingId)?->status)->toBe(BookingStatus::PENDING)
+        ->and($bookingRepository->find($bookingId)?->status)->toBe(BookingStatus::EXPIRED)
         ->and($bookingEmailTrigger->calls)->toBe([]);
-});
+})->with([false, true]);
 
 test('cron does not reconcile expired bookings automatically when the setting is disabled', function () {
     $bookingRepository = FakeBookingRepository::empty();
