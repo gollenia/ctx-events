@@ -48,6 +48,7 @@ final class TiptapDocumentRenderer
     public function render(string $body, TriggeredEmailContext $context, EmailTarget $target = EmailTarget::CUSTOMER): TiptapRenderedDocument
     {
         $inlineAttachments = [];
+        $tokenReplacer = new EmailTemplateTokenReplacer();
         $html = (new Editor([
             'extensions' => [
                 new StarterKit([
@@ -60,15 +61,19 @@ final class TiptapDocumentRenderer
                 new Link(),
                 new TextColorMark(),
                 new MailTokenNode([
-                    'resolveToken' => function (string $token) use ($context): string {
-                        return (new EmailTemplateTokenReplacer())->replaceHtml($token, $context);
-                    },
+                    'resolveToken' => static fn (string $token, bool $includeAddress): string =>
+                        $includeAddress && $token === '{{event.location}}'
+                            ? $tokenReplacer->renderLocationWithAddress($context)
+                            : $tokenReplacer->replaceHtml($token, $context),
                 ]),
                 new RegistrationDataNode([
                     'renderRegistrationData' => fn (): string => $this->renderRegistrationData($context),
                 ]),
                 new AttendeeTableNode([
                     'renderAttendeeTable' => fn (): string => $this->renderAttendeeTable($context),
+                ]),
+                new \Contexis\Events\Communication\Infrastructure\Tiptap\PaymentRetryNode([
+                    'renderPaymentRetry' => fn (): string => $this->renderPaymentRetry($context, $target),
                 ]),
                 new PaymentInformationNode([
                     'renderPaymentInformation' => function () use ($context, $target, &$inlineAttachments): string {
@@ -92,6 +97,21 @@ final class TiptapDocumentRenderer
             ->getHTML();
 
         return new TiptapRenderedDocument($html, $inlineAttachments);
+    }
+
+    private function renderPaymentRetry(TriggeredEmailContext $context, EmailTarget $target): string
+    {
+        if ($target !== EmailTarget::CUSTOMER || $context->booking->gateway !== 'mollie'
+            || $context->booking->paymentReservationEndsAt === null) {
+            return '';
+        }
+
+        $url = BookingPaymentLink::signedForReference($context->booking->reference->toString());
+        return sprintf(
+            '<p><a href="%s" style="display:inline-block;padding:10px 16px;background:#1d2327;color:#fff;text-decoration:none;border-radius:4px;">%s</a></p>',
+            htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+            htmlspecialchars($this->translate('Retry payment'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        );
     }
 
     private function renderRegistrationData(TriggeredEmailContext $context): string
@@ -127,31 +147,92 @@ final class TiptapDocumentRenderer
             $ticketNames[$ticket->id->toString()] = $ticket->name;
         }
 
-        foreach ($context->attendees as $attendee) {
-            $name = trim(implode(' ', array_filter([
-                $attendee->name?->firstName ?? null,
-                $attendee->name?->lastName ?? null,
-            ])));
-
-            $rows[] = sprintf(
-                '<tr><td style="padding:6px 10px;border:1px solid #dcdcde;">%s</td><td style="padding:6px 10px;border:1px solid #dcdcde;">%s</td><td style="padding:6px 10px;border:1px solid #dcdcde;">%s</td></tr>',
-                htmlspecialchars($name !== '' ? $name : '-', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-                htmlspecialchars($ticketNames[$attendee->ticketId->toString()] ?? $attendee->ticketId->toString(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-                htmlspecialchars($attendee->birthDate === null ? '-' : $this->formatBirthDate($attendee->birthDate), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            );
+        if ($context->event->forms?->hasAttendeeForm() !== true) {
+            return $this->renderTicketSummary($context, $ticketNames);
         }
 
+        foreach ($context->attendees as $attendee) {
+            $ticketId = $attendee->ticketId->toString();
+            $name = trim(($attendee->name->firstName ?? '') . ' ' . ($attendee->name->lastName ?? ''));
+            $rows[] = $this->renderTicketTableRow('td', [
+                $ticketNames[$ticketId] ?? $ticketId,
+                $name !== '' ? $name : '-',
+                $attendee->birthDate === null ? '-' : $this->formatBirthDate($attendee->birthDate),
+                $this->formatPrice($attendee->ticketPrice),
+            ], numericColumn: 3);
+        }
+
+        return $this->renderTicketTable(
+            ['Ticket type', 'Name', 'Date of birth', 'Price'],
+            $rows,
+            $context->booking->priceSummary->finalPrice,
+            numericColumn: 3,
+        );
+    }
+
+    /** @param array<string, string> $ticketNames */
+    private function renderTicketSummary(TriggeredEmailContext $context, array $ticketNames): string
+    {
+        $groups = [];
+        foreach ($context->attendees as $attendee) {
+            $ticketId = $attendee->ticketId->toString();
+            $price = $attendee->ticketPrice;
+            $key = $price->currency->toString() . ':' . $price->toInt() . ':' . $ticketId;
+            $groups[$key] ??= ['name' => $ticketNames[$ticketId] ?? $ticketId, 'price' => $price, 'quantity' => 0];
+            $groups[$key]['quantity']++;
+        }
+
+        $rows = [];
+        foreach ($groups as ['name' => $name, 'price' => $price, 'quantity' => $quantity]) {
+            $rows[] = $this->renderTicketTableRow('td', [
+                $name,
+                (string) $quantity,
+                $this->formatPrice($price),
+                $this->formatPrice($price->withAmount($price->toInt() * $quantity)),
+            ]);
+        }
+
+        return $this->renderTicketTable(
+            ['Ticket', 'Quantity', 'Unit price', 'Total price'],
+            $rows,
+            $context->booking->priceSummary->finalPrice,
+        );
+    }
+
+    /**
+     * @param list<string> $labels
+     * @param list<string> $rows
+     */
+    private function renderTicketTable(array $labels, array $rows, Price $finalPrice, int $numericColumn = 1): string
+    {
         if ($rows === []) {
             return '';
         }
 
-        return sprintf(
-            '<table style="border-collapse:collapse;margin:12px 0;"><thead><tr><th style="text-align:left;padding:6px 10px;border:1px solid #dcdcde;">%s</th><th style="text-align:left;padding:6px 10px;border:1px solid #dcdcde;">%s</th><th style="text-align:left;padding:6px 10px;border:1px solid #dcdcde;">%s</th></tr></thead><tbody>%s</tbody></table>',
-            htmlspecialchars($this->translate('Name'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            htmlspecialchars($this->translate('Ticket'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            htmlspecialchars(function_exists('__') ? __('Date of birth', 'ctx-events') : 'Date of birth', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            implode('', $rows),
-        );
+        $header = $this->renderTicketTableRow('th', array_map($this->translate(...), $labels), $numericColumn);
+        $total = $this->renderTicketTableRow('th', [
+            $this->translate('Total'),
+            $this->formatPrice($finalPrice),
+        ], firstColumnSpan: count($labels) - 1);
+
+        return '<table style="border-collapse:collapse;margin:12px 0;">'
+            . '<thead>' . $header . '</thead><tbody>' . implode('', $rows) . '</tbody>'
+            . '<tfoot>' . $total . '</tfoot></table>';
+    }
+
+    /** @param list<string> $values */
+    private function renderTicketTableRow(string $tag, array $values, int $numericColumn = 1, int $firstColumnSpan = 1): string
+    {
+        $cells = [];
+        foreach ($values as $index => $value) {
+            $alignment = $index < $numericColumn ? 'left' : 'right';
+            $span = $index === 0 && $firstColumnSpan > 1 ? ' colspan="' . $firstColumnSpan . '"' : '';
+            $cells[] = '<' . $tag . $span . ' style="text-align:' . $alignment . ';padding:6px 10px;border:1px solid #dcdcde;">'
+                . htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                . '</' . $tag . '>';
+        }
+
+        return '<tr>' . implode('', $cells) . '</tr>';
     }
 
     private function formatBirthDate(\DateTimeImmutable $birthDate): string
@@ -203,7 +284,9 @@ final class TiptapDocumentRenderer
                 // booking URL checks the previous transaction when clicked and
                 // creates a replacement payment only when it is no longer usable.
                 htmlspecialchars(
-                    BookingPaymentLink::forReference($context->booking->reference->toString()),
+                    $context->booking->paymentReservationEndsAt !== null
+                        ? BookingPaymentLink::signedForReference($context->booking->reference->toString())
+                        : BookingPaymentLink::forReference($context->booking->reference->toString()),
                     ENT_QUOTES | ENT_SUBSTITUTE,
                     'UTF-8',
                 ),

@@ -132,6 +132,7 @@ final class BookingActionController implements RestController
                 attendeeId: (int) $request->get_param('attendee_id'),
                 cancellationAmountCents: (int) $request->get_param('cancellation_amount_cents'),
                 sendMail: $sendMail === null ? true : (bool) $sendMail,
+                cancellationReason: $this->sanitizeOptionalReason($request->get_param('cancellation_reason')),
             ));
             $warnings = BookingEmailWarnings::messages($emailResult);
 

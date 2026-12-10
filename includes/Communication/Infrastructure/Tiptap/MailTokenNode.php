@@ -21,6 +21,10 @@ final class MailTokenNode extends Node
                 'parseHTML' => fn ($DOMNode) => $DOMNode->getAttribute('data-label') ?: null,
                 'renderHTML' => fn ($attributes) => ['data-label' => $attributes->label ?? null],
             ],
+            'includeAddress' => [
+                'default' => false,
+                'parseHTML' => fn ($DOMNode) => $DOMNode->getAttribute('data-include-address') === 'true',
+            ],
         ];
     }
 
@@ -37,7 +41,7 @@ final class MailTokenNode extends Node
         $token = $node->attrs->token ?? '';
 
         if (is_callable($resolver)) {
-            return ['content' => (string) $resolver($token)];
+            return ['content' => (string) $resolver($token, ($node->attrs->includeAddress ?? false) === true)];
         }
 
         return ['content' => htmlspecialchars((string) $token, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')];

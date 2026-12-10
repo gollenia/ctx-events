@@ -14,7 +14,8 @@ use Contexis\Events\Shared\Domain\ValueObjects\Actor;
  *     level?: string,
  *     actor?: array<string, mixed>,
  *     timestamp?: string,
- *     message?: string
+ *     message?: string|null,
+ *     cancellationReason?: string
  * }
  */
 
@@ -26,6 +27,7 @@ final readonly class LogEntry
         public Actor $actor,
 		public \DateTimeImmutable $timestamp,
         public ?string $message = null,
+        public ?string $cancellationReason = null,
     ) {
     }
 
@@ -38,6 +40,7 @@ final readonly class LogEntry
             actor: Actor::fromArray((array) ($data['actor'] ?? [])),
             timestamp: new \DateTimeImmutable((string) ($data['timestamp'] ?? 'now')),
             message: isset($data['message']) ? (string) $data['message'] : null,
+            cancellationReason: $data['cancellationReason'] ?? null,
         );
     }
 
@@ -52,6 +55,7 @@ final readonly class LogEntry
             'actor' => $this->actor->toArray(),
             'timestamp' => $this->timestamp->format(DATE_ATOM),
             'message' => $this->message,
+            ...($this->cancellationReason === null ? [] : ['cancellationReason' => $this->cancellationReason]),
         ];
     }
 }

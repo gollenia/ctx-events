@@ -48,7 +48,7 @@ final readonly class DefaultEmailTemplatePresetProvider implements EmailTemplate
                 trigger: EmailTrigger::BOOKING_PAYMENT_LINK,
                 target: EmailTarget::CUSTOMER,
                 subject: __('Complete your payment', 'ctx-events'),
-                body: __('Please use the payment link below to complete your booking.', 'ctx-events'),
+                body: $this->paymentRetryBody(__('Please use the payment link below to complete your booking.', 'ctx-events')),
             ),
             EmailTemplatePreset::create(
                 key: EmailTemplateKey::BOOKING_CONFIRMED_MANUAL,
@@ -93,7 +93,7 @@ final readonly class DefaultEmailTemplatePresetProvider implements EmailTemplate
                 trigger: EmailTrigger::BOOKING_PAYMENT_FAILED,
                 target: EmailTarget::CUSTOMER,
                 subject: __('Your payment failed', 'ctx-events'),
-                body: __('Unfortunately, your online payment could not be completed.', 'ctx-events'),
+                body: $this->paymentRetryBody(__('Unfortunately, your online payment could not be completed.', 'ctx-events')),
             ),
             EmailTemplatePreset::create(
                 key: EmailTemplateKey::BOOKING_DENIED,
@@ -177,6 +177,17 @@ final readonly class DefaultEmailTemplatePresetProvider implements EmailTemplate
                 body: __('A new booking was received for {{event.name}}.', 'ctx-events'),
             ),
         );
+    }
+
+    private function paymentRetryBody(string $message): string
+    {
+        return json_encode([
+            'type' => 'doc',
+            'content' => [
+                ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $message]]],
+                ['type' => 'paymentRetry'],
+            ],
+        ], JSON_THROW_ON_ERROR);
     }
 
     public function find(EmailTemplateKey $key): ?EmailTemplatePreset

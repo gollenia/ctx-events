@@ -24,13 +24,19 @@ final readonly class BookingLogEntryResource implements Resource
 
     public static function fromLogEntry(LogEntry $entry): self
     {
+        $message = self::translateMessage($entry);
+        if ($entry->cancellationReason !== null) {
+            $reason = __('Cancellation reason', 'ctx-events') . ': ' . $entry->cancellationReason;
+            $message = $message === null ? $reason : $message . "\n" . $reason;
+        }
+
         return new self(
             eventType: $entry->eventType->value,
             level: $entry->level->value,
             timestamp: $entry->timestamp->format(DATE_ATOM),
             actorId: $entry->actor->id,
             actorName: $entry->actor->name,
-            message: self::translateMessage($entry),
+            message: $message,
         );
     }
 

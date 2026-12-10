@@ -443,3 +443,55 @@ test('wordpress cron does not run when external reconciliation mode is enabled',
     expect($transactionRepository->findLatestByBookingId($bookingId)?->status)->toBe(TransactionStatus::PENDING)
         ->and($bookingRepository->find($bookingId)?->status)->toBe(BookingStatus::PENDING);
 });
+
+test('existing cron settles an elapsed Mollie reservation using the provider status', function (TransactionStatus $status, BookingStatus $expected) {
+    $bookings = FakeBookingRepository::empty();
+    $booking = makeOnlineSyncBooking()->withPaymentReservation(new DateTimeImmutable('2026-03-16 11:30:00'));
+    $id = $bookings->save($booking);
+    $payment = Transaction::forPaymentService(
+        $id,
+        $booking->priceSummary->finalPrice,
+        'tr_expiring',
+        \Uri\Rfc3986\Uri::parse('https://checkout.example.test/expiring'),
+        'mollie',
+        \Uri\Rfc3986\Uri::parse('https://gateway.example.test/expiring'),
+    );
+    $transactions = FakeTransactionRepository::withTransactions($payment);
+    $clock = makeReconcileClock();
+    $emails = new FakeBookingEmailTrigger();
+    $gateway = Mockery::mock(
+        \Contexis\Events\Payment\Domain\PaymentGateway::class,
+        \Contexis\Events\Payment\Domain\ReservesBookingCapacity::class,
+    );
+    $gateway->allows('getId')->andReturn('mollie');
+    $gateway->expects('verifyPayment')->andReturn($status === TransactionStatus::PAID ? $payment->complete() : $payment);
+    if ($status !== TransactionStatus::PAID) {
+        $gateway->expects('cancelPayment')->andReturn($status === TransactionStatus::CANCELED ? $payment->cancel() : $payment);
+    }
+    $lock = Mockery::mock(\Contexis\Events\Booking\Application\Contracts\BookingCapacityLock::class);
+    $lock->expects('run')->andReturnUsing(static fn ($eventId, callable $operation) => $operation());
+    $sync = new SyncBookingFromTransaction(
+        $bookings,
+        FakeEventRepository::one(FakeEventFactory::create(2)),
+        $transactions,
+        $clock,
+        $emails,
+    );
+    $job = new ReconcilePendingTransactions(
+        new FakeReconcilableTransactionFinder([$payment], [$id]),
+        $transactions,
+        FakeGatewayRepository::withGateways([$gateway]),
+        $sync,
+        $clock,
+        $bookings,
+        $lock,
+    );
+
+    (new ReconcilePendingTransactionsCron($job, new FakeBookingOptions()))->run();
+
+    expect($bookings->find($id)?->status)->toBe($expected);
+})->with([
+    [TransactionStatus::CANCELED, BookingStatus::EXPIRED],
+    [TransactionStatus::PENDING, BookingStatus::PENDING],
+    [TransactionStatus::PAID, BookingStatus::APPROVED],
+]);

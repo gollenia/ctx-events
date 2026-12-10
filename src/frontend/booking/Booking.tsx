@@ -23,6 +23,7 @@ type BookingOpenDetail = {
 type InitialReturnState = {
 	reference: string;
 	paymentStatus: PaymentReturnStatus;
+	retrySignature: string | null;
 };
 
 type Props = {
@@ -124,6 +125,7 @@ export default function Booking({
 		const params = new URLSearchParams(window.location.search);
 		params.delete('ctx_events_booking_reference');
 		params.delete('ctx_events_payment_status');
+		params.delete('ctx_events_payment_signature');
 		const nextQuery = params.toString();
 		const nextUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ''}${window.location.hash}`;
 		window.history.replaceState({}, '', nextUrl);
@@ -295,6 +297,7 @@ export default function Booking({
 								successPayment={successPayment}
 								successCustomerEmailStatus={successCustomerEmailStatus}
 								successPaymentStatus={successPaymentStatus}
+								retrySignature={initialReturnState?.retrySignature ?? null}
 								onTicketChange={handleTicketChange}
 								onTicketsDone={handleTicketsDone}
 								onAttendeesDone={handleAttendeesDone}

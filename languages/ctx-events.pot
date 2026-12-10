@@ -4847,7 +4847,7 @@ msgstr ""
 msgid "Don't show"
 msgstr ""
 
-#: build/editor/blocks/upcoming/index.js:1
+#: build/editor/blocks/upcoming/index.js:1 src/shared/emails/MailTokenView.tsx:32
 msgid "Name only"
 msgstr ""
 
@@ -5716,4 +5716,43 @@ msgstr ""
 
 #: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php
 msgid "Booking {{booking.reference}} for {{event.name}} was cancelled."
+msgstr ""
+
+#: src/shared/emails/MailTokenView.tsx:23
+msgid "Event location display"
+msgstr ""
+
+#: src/shared/emails/MailTokenView.tsx:33
+msgid "Name and full address"
+msgstr ""
+
+#: includes/Communication/Infrastructure/TiptapDocumentRenderer.php:190
+msgid "Quantity"
+msgstr ""
+
+#: includes/Communication/Infrastructure/TiptapDocumentRenderer.php:190
+msgid "Unit price"
+msgstr ""
+
+#: includes/Communication/Infrastructure/TiptapDocumentRenderer.php:190
+msgid "Total price"
+msgstr ""
+
+#: includes/Communication/Infrastructure/TiptapDocumentRenderer.php:148
+msgid "Ticket type"
+msgstr ""
+
+msgid "Retry payment"
+msgstr ""
+
+msgid "Online payment reservation (minutes)"
+msgstr ""
+
+msgid "The booked places are no longer available."
+msgstr ""
+
+msgid "The previous payment is still being processed."
+msgstr ""
+
+msgid "The payment reservation has ended."
 msgstr ""

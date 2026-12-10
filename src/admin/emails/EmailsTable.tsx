@@ -46,7 +46,7 @@ const EmailsTable = () => {
 		page: 1,
 		perPage: 100,
 		sort: { field: 'label', direction: 'asc' },
-		filters: [{ field: 'target', operator: 'is', value: '' }],
+		filters: [],
 		titleField: 'label',
 		fields: ['label', 'target', 'description', 'source', 'enabled'],
 	});
@@ -124,8 +124,8 @@ const EmailsTable = () => {
 					type: 'text',
 					label: __('All recipients', 'ctx-events'),
 					elements: [
-						{ value: 'customer', label: __('Customer', 'ctx-events') },
 						{ value: 'admin', label: __('Admin', 'ctx-events') },
+						{ value: 'customer', label: __('Customer', 'ctx-events') },
 					],
 				},
 				render: (item: MailTemplate) => (
@@ -239,7 +239,13 @@ const EmailsTable = () => {
 				variant="plugins"
 				actions={actions}
 				search={true}
-				onChangeView={(updates) => setView((prev) => ({ ...prev, ...updates }))}
+				onChangeView={(updates) =>
+					setView((prev) => ({
+						...prev,
+						page: updates.filters ? 1 : prev.page,
+						...updates,
+					}))
+				}
 				isLoading={loading}
 				searchLabel={__('Search emails…', 'ctx-events')}
 				empty={() => <div>{__('No email templates found.', 'ctx-events')}</div>}

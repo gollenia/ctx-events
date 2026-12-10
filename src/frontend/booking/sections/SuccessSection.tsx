@@ -11,14 +11,18 @@ type Props = {
 	payment: BookingPayment | null;
 	customerEmailStatus: 'sent' | 'failed' | 'skipped' | 'unknown';
 	paymentStatus: PaymentReturnStatus | null;
+	retrySignature: string | null;
 	onClose: () => void;
 };
 
-function buildPaymentLink(reference: string): string {
+function buildPaymentLink(reference: string, signature: string | null): string {
 	const url = new URL(window.location.href);
 	url.searchParams.delete('ctx_events_booking_reference');
 	url.searchParams.delete('ctx_events_payment_status');
 	url.searchParams.set('ctx_events_booking_payment', reference);
+	if (signature !== null) {
+		url.searchParams.set('ctx_events_payment_signature', signature);
+	}
 
 	return url.toString();
 }
@@ -186,6 +190,7 @@ export function SuccessSection({
 	payment,
 	customerEmailStatus,
 	paymentStatus,
+	retrySignature,
 	onClose,
 }: Props) {
 	const customerEmailFailed =
@@ -193,7 +198,8 @@ export function SuccessSection({
 	const showOfflineQr = payment !== null && !('checkoutUrl' in payment);
 	const paymentQr = usePaymentQr(reference, showOfflineQr);
 	const returnCopy = getReturnCopy(paymentStatus);
-	const retryPaymentLink = buildPaymentLink(reference);
+	const retryPaymentLink = buildPaymentLink(reference, retrySignature);
+	const paymentFailed = paymentStatus === 'failed';
 
 	return (
 		<div
@@ -205,8 +211,15 @@ export function SuccessSection({
 					className="booking-success__hero booking-success__card"
 					variant="surface"
 				>
-					<span className="booking-success__icon" aria-hidden="true">
-						✓
+					<span
+						className={
+							paymentFailed
+								? 'booking-success__icon booking-success__icon--failed'
+								: 'booking-success__icon'
+						}
+						aria-hidden="true"
+					>
+						{paymentFailed ? '×' : '✓'}
 					</span>
 					<div className="booking-success__hero-copy">
 						<p className="booking-success__eyebrow">{returnCopy.eyebrow}</p>
@@ -251,7 +264,7 @@ export function SuccessSection({
 											fullWidth
 											onClick={() => window.location.assign(retryPaymentLink)}
 										>
-											{__('Continue to payment', 'ctx-events')}
+											{__('Retry payment', 'ctx-events')}
 										</Button>
 									</div>
 								)}

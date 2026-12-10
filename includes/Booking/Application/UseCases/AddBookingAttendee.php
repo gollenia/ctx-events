@@ -32,16 +32,30 @@ final class AddBookingAttendee
         private Clock $clock,
         private CurrentActorProvider $currentActorProvider,
         private ?SynchronizeBookingPaymentBalance $paymentBalanceSynchronizer = null,
+        private ?\Contexis\Events\Booking\Application\Contracts\BookingCapacityLock $capacityLock = null,
     ) {
     }
 
     public function execute(AddBookingAttendeeRequest $request): void
     {
         $booking = $this->bookingRepository->findByReference($request->reference);
+        if ($booking === null || $this->capacityLock === null) {
+            $this->apply($request);
+            return;
+        }
+
+        $this->capacityLock->run($booking->eventId, fn () => $this->apply($request));
+    }
+
+    private function apply(AddBookingAttendeeRequest $request): void
+    {
+        $booking = $this->bookingRepository->findByReference($request->reference);
 
         if ($booking === null) {
             throw new \DomainException('Booking not found.');
         }
+
+        $booking->ensureAttendeeCanBeAdded();
 
         $event = $this->eventRepository->find($booking->eventId);
 

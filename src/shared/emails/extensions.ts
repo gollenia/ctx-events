@@ -3,6 +3,7 @@ import Suggestion, {
 	type SuggestionProps,
 } from '@tiptap/suggestion';
 import { PluginKey } from '@tiptap/pm/state';
+import { ReactNodeViewRenderer } from '@tiptap/react';
 import { Icon, type IconType } from '@wordpress/components';
 import { createElement, renderToString } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -29,6 +30,7 @@ import {
 	time,
 } from '@wordpress/icons';
 import type { EmailTemplateMentionItem } from './tiptap';
+import { MailTokenView } from './MailTokenView';
 import {
 	EMAIL_TEMPLATE_BLOCK_MENTION_ITEMS,
 	EMAIL_TEMPLATE_TOKEN_MENTION_ITEMS,
@@ -132,11 +134,24 @@ export const MailTokenNode = Node.create({
 					'data-label': attributes.label,
 				}),
 			},
+			includeAddress: {
+				default: false,
+				parseHTML: (element) =>
+					element.getAttribute('data-include-address') === 'true',
+				renderHTML: (attributes) =>
+					attributes.includeAddress === true
+						? { 'data-include-address': 'true' }
+						: {},
+			},
 		};
 	},
 
 	parseHTML() {
 		return [{ tag: 'span[data-type="mail-token"]' }];
+	},
+
+	addNodeView() {
+		return ReactNodeViewRenderer(MailTokenView, { as: 'span' });
 	},
 
 	renderHTML({ HTMLAttributes, node }) {
@@ -156,7 +171,7 @@ export const MailTokenNode = Node.create({
 });
 
 const createMailBlockNode = (
-	name: 'registrationData' | 'attendeeTable' | 'paymentInformation',
+	name: 'registrationData' | 'attendeeTable' | 'paymentInformation' | 'paymentRetry',
 	label: string,
 	hint?: string,
 ) =>
@@ -191,6 +206,11 @@ export const RegistrationDataNode = createMailBlockNode(
 export const AttendeeTableNode = createMailBlockNode(
 	'attendeeTable',
 	__('Attendee table block', 'ctx-events'),
+);
+
+export const PaymentRetryNode = createMailBlockNode(
+	'paymentRetry',
+	__('Retry payment', 'ctx-events'),
 );
 
 export const PaymentInformationNode = createMailBlockNode(
@@ -295,6 +315,7 @@ const ITEM_ICONS: Record<string, IconType> = {
 	'block:registrationData': commentEditLink,
 	'block:attendeeTable': people,
 	'block:paymentInformation': payment,
+	'block:paymentRetry': payment,
 	'command:heading1': headingLevel1,
 	'command:heading2': headingLevel2,
 	'command:heading3': headingLevel3,

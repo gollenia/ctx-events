@@ -72,16 +72,36 @@ return [
     SynchronizeBookingPaymentBalance::class => autowire(),
     CancelOpenBookingTransactions::class => autowire(),
     AddBookingAttendee::class => autowire()
+        ->constructorParameter('capacityLock', get(\Contexis\Events\Booking\Application\Contracts\BookingCapacityLock::class))
         ->constructorParameter('paymentBalanceSynchronizer', get(SynchronizeBookingPaymentBalance::class)),
     CancelBookingAttendee::class => autowire()
         ->constructorParameter('paymentBalanceSynchronizer', get(SynchronizeBookingPaymentBalance::class)),
     UpdateBookingAttendee::class => autowire()
+        ->constructorParameter('capacityLock', get(\Contexis\Events\Booking\Application\Contracts\BookingCapacityLock::class))
         ->constructorParameter('paymentBalanceSynchronizer', get(SynchronizeBookingPaymentBalance::class)),
     UpdateBooking::class => autowire()
+        ->constructorParameter('capacityLock', get(\Contexis\Events\Booking\Application\Contracts\BookingCapacityLock::class))
         ->constructorParameter('paymentBalanceSynchronizer', get(SynchronizeBookingPaymentBalance::class)),
     CancelBooking::class => autowire()
+        ->constructorParameter('capacityLock', get(\Contexis\Events\Booking\Application\Contracts\BookingCapacityLock::class))
         ->constructorParameter('openTransactionCanceler', get(CancelOpenBookingTransactions::class)),
-    CreateBooking::class => autowire(),
+    \Contexis\Events\Payment\Application\UseCases\SyncTransactionStatus::class => autowire()
+        ->constructorParameter('bookings', get(\Contexis\Events\Booking\Domain\BookingRepository::class))
+        ->constructorParameter('capacityLock', get(\Contexis\Events\Booking\Application\Contracts\BookingCapacityLock::class)),
+    \Contexis\Events\Payment\Application\UseCases\ProcessBookingPaymentReturn::class => autowire()
+        ->constructorParameter('capacityLock', get(\Contexis\Events\Booking\Application\Contracts\BookingCapacityLock::class)),
+    \Contexis\Events\Payment\Application\UseCases\ReconcilePendingTransactions::class => autowire()
+        ->constructorParameter('bookings', get(\Contexis\Events\Booking\Domain\BookingRepository::class))
+        ->constructorParameter('capacityLock', get(\Contexis\Events\Booking\Application\Contracts\BookingCapacityLock::class)),
+    \Contexis\Events\Booking\Application\UseCases\RestoreBooking::class => autowire()
+        ->constructorParameter('capacityLock', get(\Contexis\Events\Booking\Application\Contracts\BookingCapacityLock::class)),
+    CreateBooking::class => autowire()
+        ->constructorParameter('capacityLock', get(\Contexis\Events\Booking\Application\Contracts\BookingCapacityLock::class)),
+    \Contexis\Events\Booking\Application\UseCases\SendBookingPaymentLink::class => autowire()
+        ->constructorParameter('transactions', get(\Contexis\Events\Payment\Domain\TransactionRepository::class)),
+    \Contexis\Events\Booking\Application\UseCases\ResolveBookingPaymentLink::class => autowire()
+        ->constructorParameter('capacityLock', get(\Contexis\Events\Booking\Application\Contracts\BookingCapacityLock::class))
+        ->constructorParameter('eventRepository', get(\Contexis\Events\Event\Domain\EventRepository::class)),
     CancelBookingsForEvent::class => autowire()
         ->constructorParameter('openTransactionCanceler', get(CancelOpenBookingTransactions::class)),
 

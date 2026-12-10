@@ -24,6 +24,25 @@ final class EmailTemplateTokenReplacer
         return strtr($content, $this->replacements($context, true));
     }
 
+    public function renderLocationWithAddress(TriggeredEmailContext $context): string
+    {
+        $address = $context->eventLocationAddress;
+        $city = trim(($address->postalCode ?? '') . ' ' . ($address->addressLocality ?? ''));
+        $lines = [
+            $context->eventLocationName,
+            $address?->streetAddress,
+            $address?->extendedAddress,
+            $city,
+            $address?->addressRegion,
+            $address?->addressCountry,
+        ];
+
+        return implode('<br>', array_filter(array_map(
+            static fn (?string $line): string => htmlspecialchars(trim($line ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+            $lines,
+        ), static fn (string $line): bool => $line !== ''));
+    }
+
     /**
      * @return array<string, string>
      */

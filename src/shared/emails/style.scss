@@ -99,6 +99,12 @@
 	color: #0b57d0;
 	font-size: 12px;
 	font-weight: 600;
+	gap: 6px;
+}
+
+.ctx-email-editor__surface .ctx-email-token__display {
+	min-height: 24px;
+	font-size: inherit;
 }
 
 .ctx-email-editor__surface .ctx-email-block {

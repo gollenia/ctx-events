@@ -42,6 +42,8 @@ final readonly class Booking
         public ?BookingId $id = null,
         public ?BookingNotesCollection $notes = null,
         public ?LogEntryCollection $logEntries = null,
+        public ?DateTimeImmutable $paymentReservationEndsAt = null,
+        public ?int $paymentAttemptInProgress = null,
     ) {
     }
 
@@ -72,6 +74,16 @@ final readonly class Booking
 			eventId: $eventId,
 		);
 	}
+
+	public function withPaymentReservation(DateTimeImmutable $endsAt): self
+	{
+		return clone($this, ['paymentReservationEndsAt' => $endsAt]);
+	}
+
+    public function withPaymentAttemptInProgress(?int $attempt): self
+    {
+        return clone($this, ['paymentAttemptInProgress' => $attempt]);
+    }
 
 	public function withId(BookingId $id): self
 	{
@@ -110,6 +122,18 @@ final readonly class Booking
 		return $this->attendees->countActive();
 	}
 
+	public function canAddAttendee(): bool
+	{
+		return $this->status !== BookingStatus::APPROVED;
+	}
+
+	public function ensureAttendeeCanBeAdded(): void
+	{
+		if (!$this->canAddAttendee()) {
+			throw new \DomainException('Attendees cannot be added to a confirmed booking.');
+		}
+	}
+
 	public function update(
 		RegistrationData $registration,
 		AttendeeCollection $attendees,
@@ -117,6 +141,10 @@ final readonly class Booking
 		BookingNotesCollection $notes,
 		PriceSummary $priceSummary,
 	): self {
+		if (count($attendees) > count($this->attendees)) {
+			$this->ensureAttendeeCanBeAdded();
+		}
+
 		return clone($this, [
 			'email' => $registration->requireEmail(),
 			'name' => $registration->requirePersonName(),

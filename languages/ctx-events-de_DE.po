@@ -3240,7 +3240,7 @@ msgstr "Name"
 msgid "Name and image"
 msgstr "Name und Bild"
 
-#: build/editor/blocks/upcoming/index.js:1
+#: build/editor/blocks/upcoming/index.js:1 src/shared/emails/MailTokenView.tsx:32
 msgid "Name only"
 msgstr "Nur Name"
 
@@ -5705,3 +5705,42 @@ msgstr "PLZ"
 #: build/admin.js:6
 msgid "Änderungen speichern"
 msgstr "Änderungen speichern"
+
+#: src/shared/emails/MailTokenView.tsx:23
+msgid "Event location display"
+msgstr "Anzeige des Veranstaltungsorts"
+
+#: src/shared/emails/MailTokenView.tsx:33
+msgid "Name and full address"
+msgstr "Name und vollständige Adresse"
+
+#: includes/Communication/Infrastructure/TiptapDocumentRenderer.php:190
+msgid "Quantity"
+msgstr "Anzahl"
+
+#: includes/Communication/Infrastructure/TiptapDocumentRenderer.php:190
+msgid "Unit price"
+msgstr "Einzelpreis"
+
+#: includes/Communication/Infrastructure/TiptapDocumentRenderer.php:190
+msgid "Total price"
+msgstr "Gesamtpreis"
+
+#: includes/Communication/Infrastructure/TiptapDocumentRenderer.php:148
+msgid "Ticket type"
+msgstr "Tickettyp"
+
+msgid "Retry payment"
+msgstr "Zahlung erneut versuchen"
+
+msgid "Online payment reservation (minutes)"
+msgstr "Reservierungsdauer für Onlinezahlungen (Minuten)"
+
+msgid "The booked places are no longer available."
+msgstr "Die gebuchten Plätze sind leider nicht mehr verfügbar."
+
+msgid "The previous payment is still being processed."
+msgstr "Der bisherige Zahlungsversuch wird noch verarbeitet."
+
+msgid "The payment reservation has ended."
+msgstr "Die Reservierungsfrist ist abgelaufen."

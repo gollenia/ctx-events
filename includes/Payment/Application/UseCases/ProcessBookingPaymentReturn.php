@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Contexis\Events\Payment\Application\UseCases;
 
 use Contexis\Events\Booking\Domain\Booking;
+use Contexis\Events\Booking\Application\Contracts\BookingCapacityLock;
 use Contexis\Events\Booking\Domain\BookingRepository;
 use Contexis\Events\Payment\Application\Services\SyncBookingFromTransaction;
 use Contexis\Events\Payment\Domain\Enums\TransactionStatus;
@@ -22,6 +23,7 @@ final class ProcessBookingPaymentReturn
         private readonly GatewayRepository $gatewayRepository,
         private readonly SyncBookingFromTransaction $syncBookingFromTransaction,
         private readonly Clock $clock,
+        private readonly ?BookingCapacityLock $capacityLock = null,
     ) {
     }
 
@@ -29,6 +31,18 @@ final class ProcessBookingPaymentReturn
      * @return array{booking: Booking, transaction: ?Transaction}
      */
     public function execute(string $reference): array
+    {
+        $booking = $this->bookingRepository->findByReference($reference);
+        if ($booking === null) {
+            throw new \DomainException("Booking with reference {$reference} not found.");
+        }
+
+        $resolve = fn (): array => $this->resolve($reference);
+        return $this->capacityLock === null ? $resolve() : $this->capacityLock->run($booking->eventId, $resolve);
+    }
+
+    /** @return array{booking: Booking, transaction: ?Transaction} */
+    private function resolve(string $reference): array
     {
         $booking = $this->bookingRepository->findByReference($reference);
 
@@ -70,7 +84,7 @@ final class ProcessBookingPaymentReturn
             return $transaction;
         }
 
-        if ($transaction->hasExpiredAt($this->clock->now())) {
+        if ($transaction->isOffline() && $transaction->hasExpiredAt($this->clock->now())) {
             return $transaction->expire();
         }
 

@@ -8,6 +8,7 @@ use Contexis\Events\Booking\Domain\AttendeeCollection;
 use Contexis\Events\Booking\Domain\Booking;
 use Contexis\Events\Event\Domain\Event;
 use Contexis\Events\Payment\Domain\TransactionCollection;
+use Contexis\Events\Shared\Domain\ValueObjects\Address;
 
 final readonly class TriggeredEmailContext
 {
@@ -19,6 +20,7 @@ final readonly class TriggeredEmailContext
         public ?string $eventLocationName = null,
         public ?string $eventSpeakerName = null,
         public ?string $cancellationReason = null,
+        public ?Address $eventLocationAddress = null,
     ) {
     }
 }

@@ -25,6 +25,10 @@ interface BookingRepository
 
     public function update(Booking $booking): void;
 
+    public function recordPaymentAttempt(BookingId $id, ?int $attempt): void;
+
+    public function renewPaymentReservation(Booking $booking): void;
+
     public function updateNotes(BookingId $id, BookingNotesCollection $notes): void;
 
     public function search(BookingListRequest $query): BookingListResponse;

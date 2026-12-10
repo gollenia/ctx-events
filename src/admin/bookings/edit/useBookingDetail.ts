@@ -17,6 +17,15 @@ export type SendPaymentLinkResponse = {
 	warnings: string[];
 };
 
+export type CancelBookingOptions = {
+	sendMail: boolean;
+	cancellationReason?: string;
+};
+
+export type CancelAttendeeOptions = CancelBookingOptions & {
+	cancellationAmountCents: number;
+};
+
 export const useBookingDetail = (reference: string | null) => {
 	const [booking, setBooking] = useState<BookingDetail | null>(null);
 	const [loading, setLoading] = useState(false);
@@ -155,10 +164,7 @@ export const useBookingDetail = (reference: string | null) => {
 	const cancelAttendee = async (
 		bookingReference: string,
 		attendeeId: number,
-		options: {
-			sendMail: boolean;
-			cancellationAmountCents: number;
-		},
+		options: CancelAttendeeOptions,
 	): Promise<BookingDetail> => {
 		setCancellingAttendee(true);
 		try {
@@ -168,6 +174,7 @@ export const useBookingDetail = (reference: string | null) => {
 				data: {
 					sendmail: options.sendMail,
 					cancellation_amount_cents: options.cancellationAmountCents,
+					cancellation_reason: options.cancellationReason ?? '',
 				},
 			});
 
@@ -179,10 +186,7 @@ export const useBookingDetail = (reference: string | null) => {
 
 	const cancelBooking = async (
 		bookingReference: string,
-		options: {
-			sendMail: boolean;
-			cancellationReason?: string;
-		},
+		options: CancelBookingOptions,
 	): Promise<BookingDetail> => {
 		setCancellingBooking(true);
 		try {

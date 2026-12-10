@@ -11,9 +11,9 @@ final class BookingReturnLink
     public static function forReference(string $reference): string
     {
         return add_query_arg(
-            self::QUERY_VAR,
-            $reference,
-            site_url('/'),
+            BookingPaymentLink::SIGNATURE_QUERY_VAR,
+            BookingPaymentLink::signature($reference),
+            add_query_arg(self::QUERY_VAR, $reference, site_url('/')),
         );
     }
 }

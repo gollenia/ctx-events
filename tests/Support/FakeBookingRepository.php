@@ -101,6 +101,17 @@ final class FakeBookingRepository implements BookingRepository
         $this->bookingsById[$bookingId->toInt()] = $booking;
     }
 
+    public function recordPaymentAttempt(BookingId $id, ?int $attempt): void
+    {
+        $booking = $this->find($id) ?? throw new \LogicException('Unrecognized booking.');
+        $this->update($booking->withPaymentAttemptInProgress($attempt));
+    }
+
+    public function renewPaymentReservation(Booking $booking): void
+    {
+        $this->update($booking);
+    }
+
     public function updateNotes(BookingId $id, \Contexis\Events\Booking\Domain\ValueObjects\BookingNotesCollection $notes): void
     {
         if (!isset($this->bookingsById[$id->toInt()])) {

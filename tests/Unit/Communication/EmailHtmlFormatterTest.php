@@ -49,6 +49,27 @@ it('inlines CSS after placing rendered content in the layout', function (): void
     expect(substr_count($html, 'Mail content'))->toBe(1);
 });
 
+it('preserves paragraph spacing, empty paragraphs, and line breaks in the sent HTML', function (): void {
+    $html = formatTestEmail(
+        '<p>First</p><p></p><p>Second<br>Third</p>',
+        true,
+        '<p class="message">{{content}}</p>',
+    );
+
+    $document = EmailLayout::fragment($html);
+    $paragraphs = $document->querySelectorAll('div.message > p');
+    expect(count($paragraphs))->toBe(3);
+    expect($paragraphs->item(0)->getAttribute('style'))->toContain('margin: 0 0 12px');
+    expect($paragraphs->item(1)->querySelector('br'))->not->toBeNull();
+    expect($paragraphs->item(2)->querySelector('br'))->not->toBeNull();
+});
+
+it('honours the configured paragraph spacing', function (): void {
+    expect(formatTestEmail('<p>First</p><p>Second</p>', true, '{{content}}', 'p { margin: 0 0 24px; }'))
+        ->toContain('margin: 0 0 24px')
+        ->not->toContain('margin: 0 0 12px');
+});
+
 it('ignores invalid saved layouts and keeps the message body', function (string $layout): void {
     expect(EmailLayout::placeholder(EmailLayout::fragment($layout)))->toBeNull();
     expect(formatTestEmail('Message', false, $layout))->toContain('<body>Message</body>');

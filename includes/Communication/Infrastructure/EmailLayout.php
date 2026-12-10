@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Contexis\Events\Communication\Infrastructure;
 
 use Dom\HTMLDocument;
+use Dom\Element;
 use Dom\Text;
 use Dom\XPath;
 
@@ -44,20 +45,36 @@ final class EmailLayout
 
     public static function compose(string $layout, string $content, bool $hasLogo = false): string
     {
+        $contentDocument = self::fragment($content);
+        foreach ($contentDocument->querySelectorAll('p:empty') as $paragraph) {
+            $paragraph->append($contentDocument->createElement('br'));
+        }
+
         $document = self::fragment($layout);
         $placeholder = self::placeholder($document);
         $body = $document->body;
         if ($placeholder === null || $body === null) {
-            return '<body>' . $content . '</body>';
+            return $contentDocument->saveHtml($contentDocument->body);
         }
 
         self::replaceLogoPlaceholders($document, $hasLogo);
         $placeholder = self::placeholder($document);
         if ($placeholder === null) {
-            return '<body>' . $content . '</body>';
+            return $contentDocument->saveHtml($contentDocument->body);
         }
 
-        $contentDocument = self::fragment($content);
+        $parent = $placeholder->parentNode;
+        if ($parent instanceof Element && $parent->localName === 'p'
+            && $contentDocument->querySelector('p, div, table, ul, ol, h1, h2, h3, h4, h5, h6') !== null) {
+            // Block content cannot be nested inside a paragraph in an email layout.
+            $container = $document->createElement('div');
+            foreach ($parent->attributes as $attribute) {
+                $container->setAttribute($attribute->name, $attribute->value);
+            }
+            $container->append(...iterator_to_array($parent->childNodes));
+            $parent->replaceWith($container);
+        }
+
         [$before, $after] = explode(self::PLACEHOLDER, $placeholder->data, 2);
         $fragment = $document->createDocumentFragment();
         $fragment->append($before);

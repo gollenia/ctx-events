@@ -27,10 +27,21 @@ final class CancelBooking implements BookingAction
         private CurrentActorProvider $currentActorProvider,
         private BookingEmailTrigger $bookingEmailTrigger,
         private ?CancelOpenBookingTransactions $openTransactionCanceler = null,
+        private ?\Contexis\Events\Booking\Application\Contracts\BookingCapacityLock $capacityLock = null,
     ) {
     }
 
     public function execute(BookingActionRequest $request): BookingEmailResult
+    {
+        $booking = $this->repository->findByReference($request->reference);
+        if ($booking === null || $this->capacityLock === null) {
+            return $this->apply($request);
+        }
+
+        return $this->capacityLock->run($booking->eventId, fn () => $this->apply($request));
+    }
+
+    private function apply(BookingActionRequest $request): BookingEmailResult
     {
         $booking = $this->repository->findByReference($request->reference);
 
@@ -52,6 +63,7 @@ final class CancelBooking implements BookingAction
                 level: BookingLogLevel::Error,
                 actor: $this->currentActorProvider->current(),
                 timestamp: $this->clock->now(),
+                cancellationReason: $request->cancellationReason,
             ));
 
         $this->repository->updateStatus($id, BookingStatus::CANCELED, $updatedBooking->logEntries);

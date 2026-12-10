@@ -16,6 +16,21 @@ final class DbReconcilableTransactionFinder implements FindReconcilableTransacti
     {
     }
 
+    public function findDueReservations(\DateTimeImmutable $now): array
+    {
+        $table = \Contexis\Events\Booking\Infrastructure\BookingMigration::getTableName();
+        $rows = $this->db->getResults($this->db->prepare(
+            "SELECT id FROM {$table} WHERE status = %d AND payment_reservation_ends_at <= %s",
+            \Contexis\Events\Booking\Domain\ValueObjects\BookingStatus::PENDING->value,
+            $now->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
+        ), DatabaseOutput::ARRAY_ASSOC);
+
+        return array_map(
+            static fn (array $row) => new \Contexis\Events\Booking\Domain\ValueObjects\BookingId((int) $row['id']),
+            $rows,
+        );
+    }
+
     public function findPendingForReconciliation(\DateTimeImmutable $now): array
     {
         $table = TransactionMigration::getTableName();

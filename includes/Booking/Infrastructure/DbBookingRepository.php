@@ -50,6 +50,7 @@ class DbBookingRepository implements BookingRepository
             'price_summary'  => wp_json_encode($booking->priceSummary->toArray()),
             'registration' => wp_json_encode($booking->registration->all()),
             'gateway'      => $booking->gateway,
+            'payment_reservation_ends_at' => $booking->paymentReservationEndsAt?->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
             'coupon_id'    => $booking->coupon?->id?->toInt(),
             'log'          => wp_json_encode(array_map(
                 static fn ($entry): array => $entry->toArray(),
@@ -204,6 +205,31 @@ class DbBookingRepository implements BookingRepository
 
         $this->attendeeRepository->deleteByBookingId($booking->id);
         $this->attendeeRepository->saveAll($booking->attendees, $booking->id);
+    }
+
+    public function recordPaymentAttempt(BookingId $id, ?int $attempt): void
+    {
+        $result = $this->db->update(BookingMigration::getTableName(), [
+            'payment_attempt_in_progress' => $attempt,
+        ], ['id' => $id->toInt()]);
+
+        if ($result === false) {
+            throw new \RuntimeException('Failed to record checkout attempt.');
+        }
+    }
+
+    public function renewPaymentReservation(Booking $booking): void
+    {
+        $id = $booking->id ?? throw new \LogicException('Cannot renew an unsaved booking.');
+        $endsAt = $booking->paymentReservationEndsAt ?? throw new \LogicException('Missing reservation deadline.');
+        $updated = $this->db->update(BookingMigration::getTableName(), [
+            'status' => BookingStatus::PENDING->value,
+            'payment_reservation_ends_at' => $endsAt->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
+        ], ['id' => $id->toInt(), 'status' => BookingStatus::EXPIRED->value]);
+
+        if ($updated !== 1) {
+            throw new \RuntimeException('The booking status changed. Please try again.');
+        }
     }
 
     public function updateNotes(BookingId $id, BookingNotesCollection $notes): void

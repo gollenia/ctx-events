@@ -62,6 +62,10 @@ final class BookingMapper implements DatabaseMapper
 			id: BookingId::from((int) $data['id']),
 			notes: $notes,
             logEntries: $logEntries,
+            paymentAttemptInProgress: isset($data['payment_attempt_in_progress']) ? (int) $data['payment_attempt_in_progress'] : null,
+            paymentReservationEndsAt: isset($data['payment_reservation_ends_at'])
+                ? new \DateTimeImmutable($data['payment_reservation_ends_at'], new \DateTimeZone('UTC'))
+                : null,
 		);
 	}
 

@@ -8,9 +8,17 @@ use Contexis\Events\Payment\Domain\Transaction;
 
 final class FakeReconcilableTransactionFinder implements FindReconcilableTransactions
 {
-    /** @param Transaction[] $transactions */
-    public function __construct(private array $transactions)
+    /**
+     * @param Transaction[] $transactions
+     * @param list<\Contexis\Events\Booking\Domain\ValueObjects\BookingId> $dueReservations
+     */
+    public function __construct(private array $transactions, private array $dueReservations = [])
     {
+    }
+
+    public function findDueReservations(\DateTimeImmutable $now): array
+    {
+        return $this->dueReservations;
     }
 
     public function findPendingForReconciliation(\DateTimeImmutable $now): array

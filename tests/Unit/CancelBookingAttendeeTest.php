@@ -11,6 +11,7 @@ use Contexis\Events\Booking\Domain\Services\CalculateBookingPrice;
 use Contexis\Events\Booking\Domain\ValueObjects\AttendeeId;
 use Contexis\Events\Booking\Domain\ValueObjects\BookingReference;
 use Contexis\Events\Booking\Domain\ValueObjects\BookingStatus;
+use Contexis\Events\Booking\Domain\ValueObjects\LogEntry;
 use Contexis\Events\Booking\Domain\ValueObjects\PriceSummary;
 use Contexis\Events\Booking\Domain\ValueObjects\RegistrationData;
 use Contexis\Events\Communication\Domain\Enums\EmailTrigger;
@@ -88,6 +89,7 @@ test('cancel booking attendee overwrites attendee price and updates booking summ
         reference: $booking->reference->toString(),
         attendeeId: 11,
         cancellationAmountCents: 500,
+        cancellationReason: 'Teilnahme aus persönlichen Gründen abgesagt.',
     ));
 
     $updated = $repository->find($bookingId) ?? throw new RuntimeException('Updated booking missing');
@@ -106,6 +108,7 @@ test('cancel booking attendee overwrites attendee price and updates booking summ
     $lastCall = $bookingEmailTrigger->lastCall();
     expect($lastCall)->not->toBeNull();
     expect($lastCall['trigger'])->toBe(EmailTrigger::TICKET_CANCELLED);
+    expect($lastCall['cancellationReason'])->toBe('Teilnahme aus persönlichen Gründen abgesagt.');
 });
 
 test('last active attendee cannot be cancelled through attendee cancellation', function () {
@@ -230,8 +233,13 @@ test('cancel booking attendee skips email trigger when send mail is disabled', f
         attendeeId: 31,
         cancellationAmountCents: 500,
         sendMail: false,
+        cancellationReason: 'Interne Notiz zur Stornierung.',
     ));
 
+    $updated = $repository->find($bookingId) ?? throw new RuntimeException('Updated booking missing');
+    $entry = $updated->logEntries->toArray()[0];
+
+    expect(LogEntry::fromArray($entry->toArray())->cancellationReason)->toBe('Interne Notiz zur Stornierung.');
     expect($result->deliveries)->toBe([]);
     expect($bookingEmailTrigger->lastCall())->toBeNull();
 });

@@ -31,7 +31,7 @@ function makeAddAttendeeClock(string $now = '2026-03-16 12:00:00'): Clock
 	return $clock;
 }
 
-it('adds an attendee and recalculates the booking price', function () {
+it('allows adding an attendee before confirmation only', function (BookingStatus $status) {
 	$event = FakeEventFactory::create(301);
 	$ticket = $event->tickets?->toArray()[0] ?? throw new RuntimeException('Missing ticket');
 	$bookingRepository = FakeBookingRepository::empty();
@@ -46,7 +46,7 @@ it('adds an attendee and recalculates the booking price', function () {
 			discountAmount: $ticket->price->withAmount(0),
 		),
 		bookingTime: new DateTimeImmutable('2026-03-17 10:00:00'),
-		status: BookingStatus::APPROVED,
+		status: $status,
 		registration: new RegistrationData([
 			'email' => 'booking@example.test',
 			'first_name' => 'Casey',
@@ -76,7 +76,7 @@ it('adds an attendee and recalculates the booking price', function () {
 		currentActorProvider: new FakeCurrentActorProvider(),
 	);
 
-	$useCase->execute(new AddBookingAttendeeRequest(
+	$request = new AddBookingAttendeeRequest(
 		reference: 'BOOK-ADD-001',
 		attendee: [
 			'ticketId' => $ticket->id->toString(),
@@ -94,7 +94,16 @@ it('adds an attendee and recalculates the booking price', function () {
 			],
 			'status' => 'active',
 		],
-	));
+	);
+
+	if ($status === BookingStatus::APPROVED) {
+		expect(fn () => $useCase->execute($request))
+			->toThrow(DomainException::class, 'Attendees cannot be added to a confirmed booking.');
+		expect($bookingRepository->find($bookingId)?->attendees)->toHaveCount(1);
+		return;
+	}
+
+	$useCase->execute($request);
 
 	$updatedBooking = $bookingRepository->find($bookingId);
 
@@ -102,7 +111,7 @@ it('adds an attendee and recalculates the booking price', function () {
 	expect(count($updatedBooking->attendees))->toBe(2);
 	expect($updatedBooking->priceSummary->bookingPrice->amountCents)->toBe($ticket->price->amountCents * 2);
 	expect($updatedBooking->priceSummary->finalPrice->amountCents)->toBe($ticket->price->amountCents * 2);
-});
+})->with([BookingStatus::PENDING, BookingStatus::APPROVED]);
 
 it('blocks adding an attendee when the selected ticket has no seats left', function () {
 	$event = FakeEventFactory::create(302, [
@@ -137,7 +146,7 @@ it('blocks adding an attendee when the selected ticket has no seats left', funct
 			discountAmount: $ticket->price->withAmount(0),
 		),
 		bookingTime: new DateTimeImmutable('2026-03-17 10:00:00'),
-		status: BookingStatus::APPROVED,
+		status: BookingStatus::PENDING,
 		registration: new RegistrationData([
 			'email' => 'booking2@example.test',
 			'first_name' => 'Casey',

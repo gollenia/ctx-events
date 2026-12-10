@@ -26,6 +26,7 @@ export const EMAIL_TEMPLATE_BLOCKS = [
 	{ type: 'registrationData', label: __('Registration data', 'ctx-events') },
 	{ type: 'attendeeTable', label: __('Attendee table', 'ctx-events') },
 	{ type: 'paymentInformation', label: __('Payment information', 'ctx-events') },
+	{ type: 'paymentRetry', label: __('Retry payment', 'ctx-events') },
 ] as const;
 
 export type EmailTemplateMentionItem =

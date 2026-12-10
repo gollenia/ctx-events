@@ -6,7 +6,7 @@ namespace Contexis\Events\Booking\Infrastructure\Wordpress;
 
 use Contexis\Events\Booking\Presentation\BookingReturnLink;
 use Contexis\Events\Payment\Application\UseCases\ProcessBookingPaymentReturn;
-use Contexis\Events\Payment\Domain\Enums\TransactionStatus;
+use Contexis\Events\Booking\Presentation\BookingPaymentLink;
 use Contexis\Events\Shared\Infrastructure\Contracts\Registrar;
 
 final class BookingPaymentReturnRedirect implements Registrar
@@ -42,10 +42,15 @@ final class BookingPaymentReturnRedirect implements Registrar
             }
 
             $status = $transaction?->status->name ?? 'UNKNOWN';
-            $redirectUrl = add_query_arg([
+            $args = [
                 'ctx_events_booking_reference' => $booking->reference->toString(),
                 'ctx_events_payment_status' => strtolower($status),
-            ], $targetUrl);
+            ];
+            $signature = $_GET[BookingPaymentLink::SIGNATURE_QUERY_VAR] ?? null;
+            if (is_string($signature) && hash_equals(BookingPaymentLink::signature($reference), $signature)) {
+                $args[BookingPaymentLink::SIGNATURE_QUERY_VAR] = $signature;
+            }
+            $redirectUrl = add_query_arg($args, $targetUrl);
 
             wp_safe_redirect($redirectUrl, 302);
             exit;

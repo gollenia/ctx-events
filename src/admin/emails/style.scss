@@ -8,3 +8,8 @@
 .ctx-email-admin__loading {
 	padding: 32px 0;
 }
+
+// WordPress hides list-table actions on narrow screens.
+#ctx-email-admin .tablenav.top .actions {
+	display: block;
+}

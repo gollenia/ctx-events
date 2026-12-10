@@ -23,6 +23,7 @@ domReady(() => {
 					? {
 							reference: returnReference,
 							paymentStatus,
+							retrySignature: params.get('ctx_events_payment_signature'),
 						}
 					: null
 			}

@@ -29,9 +29,21 @@ final class UpdateBooking
         private Clock $clock,
         private CurrentActorProvider $currentActorProvider,
         private ?SynchronizeBookingPaymentBalance $paymentBalanceSynchronizer = null,
+        private ?\Contexis\Events\Booking\Application\Contracts\BookingCapacityLock $capacityLock = null,
     ) {}
 
     public function execute(UpdateBookingRequest $request): void
+    {
+        $booking = $this->bookingRepository->findByReference($request->uuid);
+        if ($booking === null || $this->capacityLock === null) {
+            $this->apply($request);
+            return;
+        }
+
+        $this->capacityLock->run($booking->eventId, fn () => $this->apply($request));
+    }
+
+    private function apply(UpdateBookingRequest $request): void
     {
         $booking = $this->bookingRepository->findByReference($request->uuid);
 

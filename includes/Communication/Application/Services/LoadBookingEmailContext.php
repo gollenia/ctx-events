@@ -39,8 +39,8 @@ final readonly class LoadBookingEmailContext
             return null;
         }
 
-        $locationName = $event->locationId !== null
-            ? $this->locationRepository->find($event->locationId)?->name
+        $location = $event->locationId !== null
+            ? $this->locationRepository->find($event->locationId)
             : null;
         $speaker = $event->personId !== null
             ? $this->personRepository->find($event->personId)
@@ -59,9 +59,10 @@ final readonly class LoadBookingEmailContext
             event: $event,
             attendees: $this->attendeeRepository->findByBookingId($bookingId),
             transactions: $this->transactionRepository->findByBookingId($bookingId),
-            eventLocationName: $locationName,
+            eventLocationName: $location?->name,
             eventSpeakerName: $speakerName !== '' ? $speakerName : null,
             cancellationReason: $cancellationReason,
+            eventLocationAddress: $location?->address,
         );
     }
 }

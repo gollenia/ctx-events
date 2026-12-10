@@ -28,6 +28,7 @@ type Props = {
 	successPayment: BookingPayment | null;
 	successCustomerEmailStatus: 'sent' | 'failed' | 'skipped' | 'unknown';
 	successPaymentStatus: PaymentReturnStatus | null;
+	retrySignature: string | null;
 	onTicketChange: (ticketId: string, count: number) => void;
 	onTicketsDone: () => void;
 	onAttendeesDone: (attendees: AttendeePayload[]) => void;
@@ -96,6 +97,7 @@ export function BookingAccordion({
 	successPayment,
 	successCustomerEmailStatus,
 	successPaymentStatus,
+	retrySignature,
 	onTicketChange,
 	onTicketsDone,
 	onAttendeesDone,
@@ -115,6 +117,7 @@ export function BookingAccordion({
 				payment={successPayment}
 				customerEmailStatus={successCustomerEmailStatus}
 				paymentStatus={successPaymentStatus}
+				retrySignature={retrySignature}
 				onClose={onClose}
 			/>
 		);

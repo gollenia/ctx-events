@@ -2,20 +2,23 @@ import { CheckboxControl } from '@wordpress/components';
 import { __, _x } from '@wordpress/i18n';
 import { useState } from '@wordpress/element';
 import ActionModal from '../../shared/ActionModal';
+import CancellationReasonControl from '../CancellationReasonControl';
+import type { CancelBookingOptions } from './useBookingDetail';
 
 type Props = {
 	onClose: () => void;
-	onConfirm: (options: { sendMail: boolean }) => Promise<void>;
+	onConfirm: (options: CancelBookingOptions) => Promise<void>;
 };
 
 const CancelBookingFromAttendeeModal = ({ onClose, onConfirm }: Props) => {
 	const [sendMail, setSendMail] = useState(true);
+	const [cancellationReason, setCancellationReason] = useState('');
 	const [isSubmitting, setIsSubmitting] = useState(false);
 
 	const handleConfirm = async () => {
 		setIsSubmitting(true);
 		try {
-			await onConfirm({ sendMail });
+			await onConfirm({ sendMail, cancellationReason });
 			onClose();
 		} finally {
 			setIsSubmitting(false);
@@ -60,6 +63,11 @@ const CancelBookingFromAttendeeModal = ({ onClose, onConfirm }: Props) => {
 				label={__('Notify user', 'ctx-events')}
 				checked={sendMail}
 				onChange={setSendMail}
+				disabled={isSubmitting}
+			/>
+			<CancellationReasonControl
+				value={cancellationReason}
+				onChange={setCancellationReason}
 				disabled={isSubmitting}
 			/>
 		</ActionModal>

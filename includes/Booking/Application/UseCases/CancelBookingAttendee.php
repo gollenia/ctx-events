@@ -93,6 +93,7 @@ final class CancelBookingAttendee
                     'Attendee %d cancelled',
                     $request->attendeeId
                 ),
+                cancellationReason: $request->cancellationReason,
             ));
 
         $this->bookingRepository->update($updatedBooking);
@@ -106,6 +107,7 @@ final class CancelBookingAttendee
         $emailResult = $this->bookingEmailTrigger->trigger(
             EmailTrigger::TICKET_CANCELLED,
             $bookingId,
+            $request->cancellationReason,
         );
         $logEntries = BookingEmailWarnings::appendToLogEntries(
             $updatedBooking->logEntries,

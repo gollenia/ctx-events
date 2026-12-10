@@ -2,6 +2,25 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.3.0
+
+### Added
+
+- Add a configurable Mollie reservation window. Customers can retry payment for the same booking from a signed link, with a new capacity check after the reservation expires.
+- Let admins record an optional cancellation reason when cancelling a participant. The reason is available in the booking log and email templates.
+- Add recipient filters and a full-address display option to the email template editor.
+
+### Changed
+
+- Show ticket quantities and prices in booking emails without an attendee form. With an attendee form, show the ticket type, name, date of birth and price per participant. Both views show the booking total.
+- Prevent additional attendees from being added to confirmed bookings.
+
+### Fixed
+
+- Show a red cross when an online payment fails.
+- Preserve paragraph spacing and blank lines in outgoing emails.
+- Load German translations for the email editor and its insertion menus through the registered WordPress script handles.
+
 ## 1.2.2
 
 ### Changed

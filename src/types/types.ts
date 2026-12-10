@@ -32,6 +32,7 @@ export type BookingDetail = {
 readonly reference: string,
 readonly date: string,
 readonly status: number,
+readonly canAddAttendee: boolean,
 readonly gateway: string | null,
 readonly gatewaySupportsCheckoutLink: boolean,
 readonly event: BookingEventResource,

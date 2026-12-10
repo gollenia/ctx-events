@@ -9,6 +9,7 @@ use Contexis\Events\Booking\Domain\BookingRepository;
 use Contexis\Events\Booking\Domain\ValueObjects\BookingStatus;
 use Contexis\Events\Communication\Application\Contracts\BookingEmailTrigger;
 use Contexis\Events\Communication\Domain\Enums\EmailTrigger;
+use Contexis\Events\Payment\Domain\TransactionRepository;
 
 final readonly class SendBookingPaymentLink
 {
@@ -16,6 +17,7 @@ final readonly class SendBookingPaymentLink
         private BookingRepository $bookingRepository,
         private ResolveBookingPaymentLink $resolveBookingPaymentLink,
         private BookingEmailTrigger $bookingEmailTrigger,
+        private ?TransactionRepository $transactions = null,
     ) {
     }
 
@@ -27,11 +29,15 @@ final readonly class SendBookingPaymentLink
             throw new \DomainException("Booking with reference {$reference} not found");
         }
 
-        if ($booking->status !== BookingStatus::PENDING) {
-            throw new \DomainException('A payment link can only be sent for a pending booking.');
+        $managedReservation = $booking->gateway === 'mollie' && $booking->paymentReservationEndsAt !== null;
+        if ($booking->status !== BookingStatus::PENDING && !($managedReservation && $booking->status === BookingStatus::EXPIRED)) {
+            throw new \DomainException('A payment link can only be sent for an unpaid booking.');
         }
 
-        $transaction = $this->resolveBookingPaymentLink->execute($reference);
+        $id = $booking->id ?? throw new \LogicException('The booking has no ID.');
+        $transaction = $managedReservation
+            ? ($this->transactions?->findLatestByBookingId($id) ?? throw new \DomainException('There is no payment attempt for this booking yet.'))
+            : $this->resolveBookingPaymentLink->execute($reference);
 
         return new SendBookingPaymentLinkResponse(
             transaction: $transaction,

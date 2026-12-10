@@ -11,6 +11,7 @@ final readonly class CancelBookingAttendeeRequest
         public int $attendeeId,
         public int $cancellationAmountCents,
         public bool $sendMail = true,
+        public ?string $cancellationReason = null,
     ) {
     }
 }
