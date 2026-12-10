@@ -5797,3 +5797,7 @@ msgstr ""
 #: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:150
 msgid "Booking {{booking.reference}} for {{event.name}} was confirmed manually."
 msgstr ""
+
+#: includes/Communication/Infrastructure/TiptapDocumentRenderer.php:223
+msgid "Cancellation fee (included in total)"
+msgstr ""

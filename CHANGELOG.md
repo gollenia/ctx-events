@@ -8,6 +8,8 @@ All notable changes to this project are documented in this file.
 
 - Allow an optional logo width in email layouts, for example `{{logo:120}}`.
 - Send a dedicated customer email when a ticket is added to an open booking. It includes the updated total and the outstanding amount.
+- Show positive cancellation fees in the ticket cancellation email's ticket table.
+- Add WordPress status icons to the email template list and edit dialog.
 
 ### Fixed
 

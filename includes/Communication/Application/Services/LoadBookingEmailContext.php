@@ -25,8 +25,11 @@ final readonly class LoadBookingEmailContext
     ) {
     }
 
-    public function load(BookingId $bookingId, ?string $cancellationReason = null): ?TriggeredEmailContext
-    {
+    public function load(
+        BookingId $bookingId,
+        ?string $cancellationReason = null,
+        ?\Contexis\Events\Shared\Domain\ValueObjects\Price $cancellationFee = null,
+    ): ?TriggeredEmailContext {
         $booking = $this->bookingRepository->find($bookingId);
 
         if ($booking === null) {
@@ -63,6 +66,7 @@ final readonly class LoadBookingEmailContext
             eventSpeakerName: $speakerName !== '' ? $speakerName : null,
             cancellationReason: $cancellationReason,
             eventLocationAddress: $location?->address,
+            cancellationFee: $cancellationFee,
         );
     }
 }

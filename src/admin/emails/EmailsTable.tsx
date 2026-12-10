@@ -11,6 +11,7 @@ import { __ } from '@wordpress/i18n';
 import StatusPill from '../../shared/status-pill';
 import type { MailTemplate } from '../../types/types';
 import EmailModal from './EmailModal';
+import EmailTemplateIcon from './EmailTemplateIcon';
 
 const targetLabels: Record<string, string> = {
 	customer: __('Customer', 'ctx-events'),
@@ -48,7 +49,7 @@ const EmailsTable = () => {
 		sort: { field: 'label', direction: 'asc' },
 		filters: [],
 		titleField: 'label',
-		fields: ['label', 'target', 'description', 'source', 'enabled'],
+		fields: ['templateIcon', 'label', 'target', 'description', 'source', 'enabled'],
 	});
 
 	useEffect(() => {
@@ -95,6 +96,13 @@ const EmailsTable = () => {
 
 	const fields = useMemo<Array<DataFieldConfig>>(
 		() => [
+			{
+				id: 'templateIcon',
+				label: __('Type', 'ctx-events'),
+				className: 'ctx-email-template-icon',
+				enableHiding: false,
+				render: (item: MailTemplate) => <EmailTemplateIcon trigger={item.trigger} />,
+			},
 			{
 				id: 'label',
 				label: __('Email', 'ctx-events'),

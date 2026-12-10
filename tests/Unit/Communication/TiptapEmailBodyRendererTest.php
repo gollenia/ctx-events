@@ -304,3 +304,37 @@ test('the ticket-added template distinguishes the booking total from the remaini
 
     expect($rendered->content)->toContain('New booking total: 50.00 EUR', 'Amount still due: 30.00 EUR');
 });
+
+test('the ticket cancellation table labels a positive cancellation fee only when supplied', function (
+    int $attendeeForm,
+    ?int $feeCents,
+) {
+    $event = FakeEventFactory::create(709, ['_attendee_form' => $attendeeForm]);
+    $ticket = $event->tickets->first();
+    $booking = FakeMailBookingFactory::create($event->id);
+    $fee = $feeCents === null ? null : $ticket->price->withAmount($feeCents);
+    $attendee = (new Attendee($ticket->id, $ticket->price, PersonName::from('Erika', 'Muster')))
+        ->cancel($ticket->price->withAmount(600));
+    $preset = (new \Contexis\Events\Communication\Infrastructure\DefaultEmailTemplatePresetProvider())
+        ->find(\Contexis\Events\Communication\Domain\Enums\EmailTemplateKey::TICKET_CANCELLED);
+
+    $rendered = (new TiptapEmailBodyRenderer(new TiptapDocumentRenderer(), new EmailTemplateTokenReplacer()))->render(
+        $preset->definition->body,
+        new TriggeredEmailContext(
+            booking: $booking,
+            event: $event,
+            attendees: AttendeeCollection::from($attendee),
+            transactions: TransactionCollection::empty(),
+            cancellationFee: $fee,
+        ),
+    );
+    $document = \Contexis\Events\Communication\Infrastructure\EmailLayout::fragment($rendered->content);
+    expect($document->querySelector('table'))->not->toBeNull();
+    $footer = $document->querySelector('tfoot')->textContent;
+    if ($feeCents === 600) {
+        expect($footer)->toContain('Cancellation fee (included in total)', '6.00 EUR');
+    } else {
+        expect($footer)->not->toContain('Cancellation fee');
+    }
+    expect($footer)->toContain('50.00 EUR');
+})->with([[0, 600], [0, 0], [0, null], [12, 600], [12, 0], [12, null]]);

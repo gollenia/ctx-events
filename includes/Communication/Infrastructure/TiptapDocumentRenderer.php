@@ -167,6 +167,7 @@ final class TiptapDocumentRenderer
             $rows,
             $context->booking->priceSummary->finalPrice,
             numericColumn: 3,
+            cancellationFee: $context->cancellationFee,
         );
     }
 
@@ -196,6 +197,7 @@ final class TiptapDocumentRenderer
             ['Ticket', 'Quantity', 'Unit price', 'Total price'],
             $rows,
             $context->booking->priceSummary->finalPrice,
+            cancellationFee: $context->cancellationFee,
         );
     }
 
@@ -203,13 +205,26 @@ final class TiptapDocumentRenderer
      * @param list<string> $labels
      * @param list<string> $rows
      */
-    private function renderTicketTable(array $labels, array $rows, Price $finalPrice, int $numericColumn = 1): string
-    {
+    private function renderTicketTable(
+        array $labels,
+        array $rows,
+        Price $finalPrice,
+        int $numericColumn = 1,
+        ?Price $cancellationFee = null,
+    ): string {
         if ($rows === []) {
             return '';
         }
 
         $header = $this->renderTicketTableRow('th', array_map($this->translate(...), $labels), $numericColumn);
+        $fee = '';
+        if ($cancellationFee !== null && !$cancellationFee->isFree()) {
+            $fee = $this->renderTicketTableRow('th', [
+                $this->translate('Cancellation fee (included in total)'),
+                $this->formatPrice($cancellationFee),
+            ], firstColumnSpan: count($labels) - 1);
+        }
+
         $total = $this->renderTicketTableRow('th', [
             $this->translate('Total'),
             $this->formatPrice($finalPrice),
@@ -217,7 +232,7 @@ final class TiptapDocumentRenderer
 
         return '<table style="border-collapse:collapse;margin:12px 0;">'
             . '<thead>' . $header . '</thead><tbody>' . implode('', $rows) . '</tbody>'
-            . '<tfoot>' . $total . '</tfoot></table>';
+            . '<tfoot>' . $fee . $total . '</tfoot></table>';
     }
 
     /** @param list<string> $values */

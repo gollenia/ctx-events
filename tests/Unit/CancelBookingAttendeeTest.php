@@ -110,6 +110,7 @@ test('cancel booking attendee overwrites attendee price and updates booking summ
     expect($lastCall)->not->toBeNull();
     expect($lastCall['trigger'])->toBe(EmailTrigger::TICKET_CANCELLED);
     expect($lastCall['cancellationReason'])->toBe('Teilnahme aus persönlichen Gründen abgesagt.');
+    expect($lastCall['cancellationFee']?->toInt())->toBe(500);
 });
 
 test('last active attendee cannot be cancelled through attendee cancellation', function () {

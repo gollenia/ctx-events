@@ -120,6 +120,7 @@ final class CancelBookingAttendee
             EmailTrigger::TICKET_CANCELLED,
             $bookingId,
             $request->cancellationReason,
+            cancellationFee: $cancelledAttendee->ticketPrice,
         );
         $logEntries = BookingEmailWarnings::appendToLogEntries(
             $updatedBooking->logEntries,

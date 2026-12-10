@@ -50,6 +50,7 @@ final readonly class SendBookingEmails implements BookingEmailTrigger
         EmailTrigger $trigger,
         BookingId $bookingId,
         ?string $cancellationReason = null,
+        ?\Contexis\Events\Shared\Domain\ValueObjects\Price $cancellationFee = null,
     ): BookingEmailResult
     {
         $presets = $this->presetProvider->all()->findByTrigger($trigger);
@@ -58,7 +59,11 @@ final readonly class SendBookingEmails implements BookingEmailTrigger
             return BookingEmailResult::empty();
         }
 
-        $context = $this->loadBookingEmailContext->load($bookingId, $cancellationReason);
+        $context = $this->loadBookingEmailContext->load(
+            $bookingId,
+            $cancellationReason,
+            $trigger === EmailTrigger::TICKET_CANCELLED ? $cancellationFee : null,
+        );
 
         if ($context === null) {
             return $this->missingContextResult($presets);

@@ -5845,3 +5845,7 @@ msgstr "Eine Buchung wurde manuell bestätigt"
 #: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:150
 msgid "Booking {{booking.reference}} for {{event.name}} was confirmed manually."
 msgstr "Die Buchung {{booking.reference}} für {{event.name}} wurde manuell bestätigt."
+
+#: includes/Communication/Infrastructure/TiptapDocumentRenderer.php:223
+msgid "Cancellation fee (included in total)"
+msgstr "Stornokosten (im Gesamtpreis enthalten)"

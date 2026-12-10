@@ -23,6 +23,7 @@ final readonly class TriggeredEmailContext
         public ?string $eventSpeakerName = null,
         public ?string $cancellationReason = null,
         public ?Address $eventLocationAddress = null,
+        public ?Price $cancellationFee = null,
     ) {
     }
 

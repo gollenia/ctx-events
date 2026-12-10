@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
 import type { MailTemplate } from '../../types/types';
+import EmailTemplateIcon from './EmailTemplateIcon';
 
 const EmailTemplateEditor = lazy(() => import('@events/emails/EmailTemplateEditor'));
 
@@ -77,7 +78,12 @@ const EmailModal = ({ template, onSaved, onReset, onClose }: Props) => {
 	};
 
 	return (
-		<Modal onRequestClose={onClose} title={template.label} size="large">
+		<Modal
+			onRequestClose={onClose}
+			title={template.label}
+			icon={<EmailTemplateIcon trigger={template.trigger} />}
+			size="large"
+		>
 			<Suspense fallback={<Spinner />}>
 				<EmailTemplateEditor
 					template={form}

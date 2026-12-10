@@ -120,7 +120,16 @@ final readonly class DefaultEmailTemplatePresetProvider implements EmailTemplate
                 trigger: EmailTrigger::TICKET_CANCELLED,
                 target: EmailTarget::CUSTOMER,
                 subject: __('A ticket in your booking was cancelled', 'ctx-events'),
-                body: __('A ticket in your booking has been cancelled.', 'ctx-events'),
+                body: json_encode([
+                    'type' => 'doc',
+                    'content' => [
+                        ['type' => 'paragraph', 'content' => [[
+                            'type' => 'text',
+                            'text' => __('A ticket in your booking has been cancelled.', 'ctx-events'),
+                        ]]],
+                        ['type' => 'attendeeTable'],
+                    ],
+                ], JSON_THROW_ON_ERROR),
             ),
             EmailTemplatePreset::create(
                 key: EmailTemplateKey::TICKET_ADDED,
