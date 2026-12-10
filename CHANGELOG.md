@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.3.1
+
+### Added
+
+- Allow an optional logo width in email layouts, for example `{{logo:120}}`.
+- Send a dedicated customer email when a ticket is added to an open booking. It includes the updated total and the outstanding amount.
+
+### Fixed
+
+- Prevent adding or removing attendees on cancelled bookings and preserve individually cancelled attendees.
+- Translate the administrator notification template for manually confirmed bookings into German.
+
 ## 1.3.0
 
 ### Added

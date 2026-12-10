@@ -32,16 +32,28 @@ final class CancelBookingAttendee
         private CurrentActorProvider $currentActorProvider,
         private BookingEmailTrigger $bookingEmailTrigger,
         private ?SynchronizeBookingPaymentBalance $paymentBalanceSynchronizer = null,
+        private ?\Contexis\Events\Booking\Application\Contracts\BookingCapacityLock $capacityLock = null,
     ) {
     }
 
     public function execute(CancelBookingAttendeeRequest $request): BookingEmailResult
     {
         $booking = $this->bookingRepository->findByReference($request->reference);
+        $cancel = fn (): BookingEmailResult => $this->cancel($request);
+        return $booking === null || $this->capacityLock === null
+            ? $cancel()
+            : $this->capacityLock->run($booking->eventId, $cancel);
+    }
+
+    private function cancel(CancelBookingAttendeeRequest $request): BookingEmailResult
+    {
+        $booking = $this->bookingRepository->findByReference($request->reference);
 
         if ($booking === null) {
             throw new \DomainException('Booking not found.');
         }
+
+        $booking->ensureAttendeesCanBeChanged();
 
         $attendeeId = AttendeeId::from($request->attendeeId);
         if ($attendeeId === null) {

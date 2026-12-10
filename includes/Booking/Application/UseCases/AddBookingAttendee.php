@@ -14,6 +14,10 @@ use Contexis\Events\Booking\Domain\Enums\BookingLogLevel;
 use Contexis\Events\Booking\Domain\Services\CalculateBookingPrice;
 use Contexis\Events\Booking\Domain\ValueObjects\BookingNotesCollection;
 use Contexis\Events\Booking\Domain\ValueObjects\LogEntry;
+use Contexis\Events\Booking\Domain\ValueObjects\BookingStatus;
+use Contexis\Events\Communication\Application\BookingEmailWarnings;
+use Contexis\Events\Communication\Application\Contracts\BookingEmailTrigger;
+use Contexis\Events\Communication\Domain\Enums\EmailTrigger;
 use Contexis\Events\Event\Application\Service\PrepareBookingTicketLimits;
 use Contexis\Events\Event\Domain\EventRepository;
 use Contexis\Events\Event\Domain\TicketCollection;
@@ -32,6 +36,7 @@ final class AddBookingAttendee
         private Clock $clock,
         private CurrentActorProvider $currentActorProvider,
         private ?SynchronizeBookingPaymentBalance $paymentBalanceSynchronizer = null,
+        private ?BookingEmailTrigger $bookingEmailTrigger = null,
         private ?\Contexis\Events\Booking\Application\Contracts\BookingCapacityLock $capacityLock = null,
     ) {
     }
@@ -118,8 +123,41 @@ final class AddBookingAttendee
                 message: sprintf('Attendee added for ticket %s.', $ticketId->toString()),
             ));
 
+        if ($booking->status !== BookingStatus::PENDING) {
+            $this->bookingRepository->update($updatedBooking);
+            $this->paymentBalanceSynchronizer?->execute($booking, $updatedBooking);
+            return;
+        }
+
+        $this->paymentBalanceSynchronizer?->prepareAddedAttendee($booking, $updatedBooking);
         $this->bookingRepository->update($updatedBooking);
-        $this->paymentBalanceSynchronizer?->execute($booking, $updatedBooking);
+        try {
+            $this->paymentBalanceSynchronizer?->synchronizeAddedAttendee($booking, $updatedBooking);
+        } catch (\Exception) {
+            if ($updatedBooking->id !== null) {
+                $warning = $updatedBooking->appendLogEntry(new LogEntry(
+                    eventType: BookingLogEvent::Updated,
+                    level: BookingLogLevel::Warning,
+                    actor: $this->currentActorProvider->current(),
+                    timestamp: $this->clock->now(),
+                    message: 'A new payment could not be created after the ticket was added.',
+                ));
+                $this->bookingRepository->updateStatus($updatedBooking->id, $updatedBooking->status, $warning->logEntries);
+            }
+        }
+
+        $bookingId = $updatedBooking->id;
+        if ($bookingId === null || $this->bookingEmailTrigger === null) {
+            return;
+        }
+
+        $emailResult = $this->bookingEmailTrigger->trigger(EmailTrigger::TICKET_ADDED, $bookingId);
+        $stored = $this->bookingRepository->find($bookingId) ?? $updatedBooking;
+        $logEntries = $stored->logEntries ?? $updatedBooking->logEntries;
+        $logWithWarnings = BookingEmailWarnings::appendToLogEntries($logEntries, $emailResult, $this->clock->now());
+        if ($logWithWarnings !== $logEntries) {
+            $this->bookingRepository->updateStatus($bookingId, $stored->status, $logWithWarnings);
+        }
     }
 
     private function getBookableTickets(TicketCollection $tickets): TicketCollection

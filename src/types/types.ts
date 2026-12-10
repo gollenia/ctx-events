@@ -33,6 +33,7 @@ readonly reference: string,
 readonly date: string,
 readonly status: number,
 readonly canAddAttendee: boolean,
+readonly canChangeAttendees: boolean,
 readonly gateway: string | null,
 readonly gatewaySupportsCheckoutLink: boolean,
 readonly event: BookingEventResource,
@@ -130,8 +131,8 @@ readonly status: string,
 export type DatabaseOutput = 'OBJECT' | 'ARRAY_A' | 'ARRAY_N';
 export type DiscountType = 'percent' | 'fixed';
 export type EmailTarget = 'customer' | 'admin' | 'billing_contact' | 'event_contact';
-export type EmailTemplateKey = 'booking_pending_manual' | 'booking_created_online' | 'booking_payment_link' | 'booking_confirmed_manual' | 'booking_confirmed_online' | 'booking_offline_expiring' | 'booking_offline_expired' | 'booking_payment_failed' | 'booking_denied' | 'booking_cancelled' | 'ticket_cancelled' | 'admin_booking_pending_manual' | 'admin_booking_confirmed_manual' | 'admin_booking_created_online' | 'admin_booking_denied' | 'admin_booking_cancelled' | 'responsible_booking_created';
-export type EmailTrigger = 'booking_pending_manual' | 'booking_created_online' | 'booking_payment_link' | 'booking_confirmed_manual' | 'booking_confirmed_online' | 'booking_offline_expiring' | 'booking_offline_expired' | 'booking_payment_failed' | 'booking_denied' | 'booking_cancelled' | 'ticket_cancelled' | 'responsible_booking_created';
+export type EmailTemplateKey = 'booking_pending_manual' | 'booking_created_online' | 'booking_payment_link' | 'booking_confirmed_manual' | 'booking_confirmed_online' | 'booking_offline_expiring' | 'booking_offline_expired' | 'booking_payment_failed' | 'booking_denied' | 'booking_cancelled' | 'ticket_cancelled' | 'ticket_added' | 'admin_booking_pending_manual' | 'admin_booking_confirmed_manual' | 'admin_booking_created_online' | 'admin_booking_denied' | 'admin_booking_cancelled' | 'responsible_booking_created';
+export type EmailTrigger = 'booking_pending_manual' | 'booking_created_online' | 'booking_payment_link' | 'booking_confirmed_manual' | 'booking_confirmed_online' | 'booking_offline_expiring' | 'booking_offline_expired' | 'booking_payment_failed' | 'booking_denied' | 'booking_cancelled' | 'ticket_cancelled' | 'ticket_added' | 'responsible_booking_created';
 export type ErrorType = 'ERROR' | 'WARNING' | 'INFO';
 export type Event = {
 readonly id: number,

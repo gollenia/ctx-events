@@ -57,6 +57,7 @@ final class EmailTemplateTokenReplacer
             '{{booking.email}}' => $replace($context->booking->email->toString()),
             '{{booking.first_name}}' => $replace($context->booking->name->firstName),
             '{{booking.last_name}}' => $replace($context->booking->name->lastName),
+            '{{booking.amount_due}}' => $replace($this->formatPrice($context->amountDue())),
             '{{booking.price}}' => $replace($this->formatPrice($context->booking->priceSummary->finalPrice)),
             '{{booking.cancellation_reason}}' => $replace($context->cancellationReason),
             '{{event.name}}' => $replace($context->event->name),

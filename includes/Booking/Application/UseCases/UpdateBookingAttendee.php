@@ -55,6 +55,8 @@ final class UpdateBookingAttendee
             throw new \DomainException('Booking not found.');
         }
 
+        $booking->ensureAttendeesCanBeChanged();
+
         $event = $this->eventRepository->find($booking->eventId);
 
         if ($event === null || $event->tickets === null) {
@@ -69,6 +71,10 @@ final class UpdateBookingAttendee
         $existingAttendee = $booking->attendees->getById($existingAttendeeId);
         if ($existingAttendee === null) {
             throw new \DomainException('Attendee not found.');
+        }
+
+        if ($existingAttendee->status === \Contexis\Events\Booking\Domain\Enums\AttendeeStatus::CANCELLED) {
+            throw new \DomainException('Cancelled attendees cannot be changed.');
         }
 
         $updatedAttendee = $this->attendeeFactory->oneFromAdminPayload($request->attendee, $event->tickets);

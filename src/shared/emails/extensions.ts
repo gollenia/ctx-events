@@ -306,6 +306,7 @@ const ITEM_ICONS: Record<string, IconType> = {
 	'token:{{booking.first_name}}': commentAuthorName,
 	'token:{{booking.last_name}}': commentAuthorName,
 	'token:{{booking.price}}': payment,
+	'token:{{booking.amount_due}}': payment,
 	'token:{{booking.cancellation_reason}}': commentContent,
 	'token:{{event.name}}': termName,
 	'token:{{event.start}}': calendar,

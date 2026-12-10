@@ -10,6 +10,7 @@ use Contexis\Events\Booking\Domain\Enums\BookingLogEvent;
 use Contexis\Events\Booking\Domain\Services\CalculateBookingPrice;
 use Contexis\Events\Booking\Domain\ValueObjects\AttendeeId;
 use Contexis\Events\Booking\Domain\ValueObjects\BookingReference;
+use Contexis\Events\Booking\Domain\ValueObjects\BookingNotesCollection;
 use Contexis\Events\Booking\Domain\ValueObjects\BookingStatus;
 use Contexis\Events\Booking\Domain\ValueObjects\LogEntry;
 use Contexis\Events\Booking\Domain\ValueObjects\PriceSummary;
@@ -242,4 +243,25 @@ test('cancel booking attendee skips email trigger when send mail is disabled', f
     expect(LogEntry::fromArray($entry->toArray())->cancellationReason)->toBe('Interne Notiz zur Stornierung.');
     expect($result->deliveries)->toBe([]);
     expect($bookingEmailTrigger->lastCall())->toBeNull();
+
+    $cancelled = $updated->attendees->getById(AttendeeId::from(31)) ?? throw new RuntimeException('Cancelled attendee missing');
+    $active = $updated->attendees->getById(AttendeeId::from(32)) ?? throw new RuntimeException('Active attendee missing');
+    $cancelledBooking = $updated->withBookingStatus(BookingStatus::CANCELED);
+
+    foreach ([[$updated, $active], [$cancelledBooking, $cancelled]] as [$bookingToUpdate, $retainedAttendee]) {
+        expect(fn () => $bookingToUpdate->update(
+            $bookingToUpdate->registration,
+            AttendeeCollection::from($retainedAttendee),
+            'offline',
+            BookingNotesCollection::empty(),
+            $bookingToUpdate->priceSummary,
+        ))->toThrow(DomainException::class, 'Cancelled attendees or attendees of cancelled bookings cannot be removed or changed.');
+    }
+
+    $repository->update($cancelledBooking);
+    expect(fn () => $useCase->execute(new CancelBookingAttendeeRequest(
+        reference: $cancelledBooking->reference->toString(),
+        attendeeId: 32,
+        cancellationAmountCents: 0,
+    )))->toThrow(DomainException::class, 'Attendees cannot be changed on a cancelled booking.');
 });

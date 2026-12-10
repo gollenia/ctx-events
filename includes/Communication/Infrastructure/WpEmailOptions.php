@@ -24,7 +24,8 @@ final class WpEmailOptions extends WpOptions implements EmailOptions
                 'order' => 10,
                 'default' => EmailLayout::PLACEHOLDER,
                 'label' => __('Email layout', 'ctx-events'),
-                'description' => __('Enter HTML with {{content}} where the email message should appear. Use {{logo}} to insert the selected email logo.', 'ctx-events'),
+                'description' => __('Enter HTML with {{content}} where the email message should appear. Use {{logo}} to insert the selected email logo.', 'ctx-events')
+                    . ' ' . __('Use {{logo:120}} to set the logo width to 120 pixels.', 'ctx-events'),
                 'normalize' => self::normalizeLayout(...),
             ],
             self::CSS => [

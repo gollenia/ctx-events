@@ -40,6 +40,6 @@ final readonly class EmailHtmlFormatter
 
     public function usesLogo(): bool
     {
-        return str_contains($this->options->layout(), '{{logo}}');
+        return EmailLayout::hasLogoPlaceholder($this->options->layout());
     }
 }

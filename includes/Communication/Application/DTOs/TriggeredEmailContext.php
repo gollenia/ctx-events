@@ -8,6 +8,8 @@ use Contexis\Events\Booking\Domain\AttendeeCollection;
 use Contexis\Events\Booking\Domain\Booking;
 use Contexis\Events\Event\Domain\Event;
 use Contexis\Events\Payment\Domain\TransactionCollection;
+use Contexis\Events\Payment\Domain\Enums\TransactionStatus;
+use Contexis\Events\Shared\Domain\ValueObjects\Price;
 use Contexis\Events\Shared\Domain\ValueObjects\Address;
 
 final readonly class TriggeredEmailContext
@@ -22,5 +24,18 @@ final readonly class TriggeredEmailContext
         public ?string $cancellationReason = null,
         public ?Address $eventLocationAddress = null,
     ) {
+    }
+
+    public function amountDue(): Price
+    {
+        $total = $this->booking->priceSummary->finalPrice;
+        $balance = $total->toInt();
+        foreach ($this->transactions as $transaction) {
+            if ($transaction->status === TransactionStatus::PAID && $transaction->amount->currency->equals($total->currency)) {
+                $balance -= $transaction->amount->toInt();
+            }
+        }
+
+        return $total->withAmount(max(0, $balance));
     }
 }

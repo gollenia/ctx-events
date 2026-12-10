@@ -5744,3 +5744,44 @@ msgstr "Der bisherige Zahlungsversuch wird noch verarbeitet."
 
 msgid "The payment reservation has ended."
 msgstr "Die Reservierungsfrist ist abgelaufen."
+
+#: includes/Communication/Infrastructure/WpEmailOptions.php:28
+msgid "Use {{logo:120}} to set the logo width to 120 pixels."
+msgstr "Mit {{logo:120}} legst du die Logobreite auf 120 Pixel fest."
+
+msgid "Ticket added"
+msgstr "Ticket hinzugefügt"
+
+msgid "Sent to the customer when a ticket is added to an open booking."
+msgstr "Wird an den Kunden gesendet, wenn einer offenen Buchung ein Ticket hinzugefügt wird."
+
+msgid "A ticket was added to your booking"
+msgstr "Deiner Buchung wurde ein Ticket hinzugefügt"
+
+msgid "A ticket was added to your booking {{booking.reference}} for {{event.name}}."
+msgstr "Deiner Buchung {{booking.reference}} für {{event.name}} wurde ein Ticket hinzugefügt."
+
+msgid "New booking total: {{booking.price}}"
+msgstr "Neuer Gesamtbetrag: {{booking.price}}"
+
+msgid "Amount still due: {{booking.amount_due}}"
+msgstr "Noch zu zahlen: {{booking.amount_due}}"
+
+msgid "Amount due"
+msgstr "Offener Zahlbetrag"
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:145
+msgid "Admin: booking confirmed manually"
+msgstr "Admin: Buchung manuell bestätigt"
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:146
+msgid "Sent to admins when a booking is manually confirmed."
+msgstr "Wird an die Administration gesendet, wenn eine Buchung manuell bestätigt wird."
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:149
+msgid "A booking was confirmed manually"
+msgstr "Eine Buchung wurde manuell bestätigt"
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:150
+msgid "Booking {{booking.reference}} for {{event.name}} was confirmed manually."
+msgstr "Die Buchung {{booking.reference}} für {{event.name}} wurde manuell bestätigt."

@@ -17,6 +17,7 @@ enum EmailTemplateKey: string
     case BOOKING_DENIED = 'booking_denied';
     case BOOKING_CANCELLED = 'booking_cancelled';
     case TICKET_CANCELLED = 'ticket_cancelled';
+    case TICKET_ADDED = 'ticket_added';
     case ADMIN_BOOKING_PENDING_MANUAL = 'admin_booking_pending_manual';
     case ADMIN_BOOKING_CONFIRMED_MANUAL = 'admin_booking_confirmed_manual';
     case ADMIN_BOOKING_CREATED_ONLINE = 'admin_booking_created_online';

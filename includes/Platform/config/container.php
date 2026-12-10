@@ -72,9 +72,11 @@ return [
     SynchronizeBookingPaymentBalance::class => autowire(),
     CancelOpenBookingTransactions::class => autowire(),
     AddBookingAttendee::class => autowire()
+        ->constructorParameter('bookingEmailTrigger', get(BookingEmailTrigger::class))
         ->constructorParameter('capacityLock', get(\Contexis\Events\Booking\Application\Contracts\BookingCapacityLock::class))
         ->constructorParameter('paymentBalanceSynchronizer', get(SynchronizeBookingPaymentBalance::class)),
     CancelBookingAttendee::class => autowire()
+        ->constructorParameter('capacityLock', get(\Contexis\Events\Booking\Application\Contracts\BookingCapacityLock::class))
         ->constructorParameter('paymentBalanceSynchronizer', get(SynchronizeBookingPaymentBalance::class)),
     UpdateBookingAttendee::class => autowire()
         ->constructorParameter('capacityLock', get(\Contexis\Events\Booking\Application\Contracts\BookingCapacityLock::class))

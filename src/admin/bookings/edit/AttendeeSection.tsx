@@ -53,6 +53,7 @@ const AttendeeSection = ({
 	const [isNoSeatsDialogOpen, setIsNoSeatsDialogOpen] = useState(false);
 	const [isCheckingAvailability, setIsCheckingAvailability] = useState(false);
 	const showCreateModal = isCreating && booking.canAddAttendee;
+	const canChangeAttendees = booking.canChangeAttendees;
 	const discountAmountCents = booking.price.discountAmount.amountCents ?? 0;
 	const currency = booking.price.finalPrice.currency;
 	const activeAttendeeCount = booking.attendees.filter(
@@ -136,7 +137,7 @@ const AttendeeSection = ({
 								: '—';
 							const isPersisted = attendee.id !== null;
 							const isActive = attendee.status === 'active';
-							const canCancel = isPersisted && isActive;
+							const canChange = canChangeAttendees && isActive;
 							const statusLabel =
 								attendee.status === 'cancelled'
 									? _x('Cancelled', 'booking attendee status', 'ctx-events')
@@ -156,7 +157,7 @@ const AttendeeSection = ({
 										<Button
 											variant="link"
 											onClick={() => setEditingIndex(index)}
-											disabled={!isActive}
+											disabled={!canChange}
 										>
 											<Icon icon={pencil} color="#575858" />
 										</Button>
@@ -172,7 +173,7 @@ const AttendeeSection = ({
 
 													setCancellingIndex(index);
 												}}
-												disabled={!canCancel}
+												disabled={!canChange}
 											>
 												<Icon icon={trash} color="#575858" />
 											</Button>
@@ -181,6 +182,7 @@ const AttendeeSection = ({
 												variant="link"
 												isDestructive
 												onClick={() => removeAttendee(index)}
+												disabled={!canChange}
 											>
 												<Icon icon={trash} color="#575858" />
 											</Button>
@@ -261,7 +263,8 @@ const AttendeeSection = ({
 					</div>
 				)}
 
-				{(showCreateModal || editingIndex !== null) && (
+				{(showCreateModal ||
+					(canChangeAttendees && activeAttendee?.status === 'active')) && (
 					<AttendeeEditModal
 						attendee={showCreateModal ? null : activeAttendee}
 						booking={booking}
@@ -271,7 +274,9 @@ const AttendeeSection = ({
 					/>
 				)}
 
-				{cancellingAttendee && cancellingAttendee.id !== null ? (
+				{canChangeAttendees &&
+				cancellingAttendee?.status === 'active' &&
+				cancellingAttendee.id !== null ? (
 					<CancelAttendeeModal
 						attendee={cancellingAttendee}
 						onClose={closeModal}
@@ -281,7 +286,7 @@ const AttendeeSection = ({
 					/>
 				) : null}
 
-				{isBookingCancelOpen ? (
+				{canChangeAttendees && isBookingCancelOpen ? (
 					<CancelBookingFromAttendeeModal
 						onClose={closeModal}
 						onConfirm={onCancelBooking}

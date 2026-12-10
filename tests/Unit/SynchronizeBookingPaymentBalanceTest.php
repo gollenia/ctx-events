@@ -167,3 +167,37 @@ test('cancelling a booking closes only its open payment requests', function () {
     expect($transactions->findByExternalId('tr_open')?->status->name)->toBe('CANCELED')
         ->and($transactions->findByExternalId('tr_paid')?->status->name)->toBe('PAID');
 });
+
+test('adding a ticket replaces the open payment with the new outstanding amount without a second email', function () {
+    $bookings = FakeBookingRepository::empty();
+    $booking = makePaymentBalanceBooking();
+    $id = $bookings->save($booking);
+    $before = $booking->withId($id);
+    $total = Price::from(7000, Currency::fromCode('EUR'));
+    $after = $before->withPriceSummary(PriceSummary::fromValues($total, $total->withAmount(0), $total->withAmount(0)));
+    $pending = Transaction::forPaymentService(
+        $id, $total->withAmount(4000), 'tr_old', Uri::parse('https://checkout.example.test/old'),
+        'mollie', Uri::parse('https://gateway.example.test/old'),
+    );
+    $paid = Transaction::forPaymentService(
+        $id, $total->withAmount(1000), 'tr_paid', Uri::parse('https://checkout.example.test/paid'),
+        'mollie', Uri::parse('https://gateway.example.test/paid'),
+    )->complete();
+    $transactions = FakeTransactionRepository::withTransactions($pending, $paid);
+    $emails = new FakeBookingEmailTrigger();
+    $gateway = new FakePaymentGateway(
+        id: 'mollie',
+        initiatePaymentUsing: static fn (Booking $booking, Price $amount): Transaction => Transaction::forPaymentService(
+            $booking->id, $amount, 'tr_new_balance', Uri::parse('https://checkout.example.test/new'),
+            'mollie', Uri::parse('https://gateway.example.test/new'),
+        ),
+    );
+
+    $synchronizer = makePaymentBalanceSynchronizer($bookings, $transactions, $emails, $gateway);
+    $synchronizer->prepareAddedAttendee($before, $after);
+    $synchronizer->synchronizeAddedAttendee($before, $after);
+
+    expect($transactions->findByExternalId('tr_old')?->status)->toBe(\Contexis\Events\Payment\Domain\Enums\TransactionStatus::CANCELED)
+        ->and($transactions->findByExternalId('tr_new_balance')?->amount->toInt())->toBe(6000)
+        ->and($emails->calls)->toBe([]);
+});

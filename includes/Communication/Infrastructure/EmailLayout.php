@@ -12,6 +12,8 @@ use Dom\XPath;
 final class EmailLayout
 {
     public const PLACEHOLDER = '{{content}}';
+    private const LOGO_PATTERN = '/\{\{logo(?::([1-9][0-9]{0,3}))?\}\}/';
+    private const DEFAULT_LOGO_WIDTH = 90;
 
     public static function fragment(string $html): HTMLDocument
     {
@@ -87,27 +89,54 @@ final class EmailLayout
         return $document->saveHtml($body);
     }
 
+    public static function hasLogoPlaceholder(string $layout): bool
+    {
+        $document = self::fragment($layout);
+        foreach (self::logoTextNodes($document) as $node) {
+            if ($node instanceof Text && preg_match(self::LOGO_PATTERN, $node->data) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @return \Dom\NodeList<\Dom\Node> */
+    private static function logoTextNodes(HTMLDocument $document): \Dom\NodeList
+    {
+        return (new XPath($document))->query('.//text()[contains(., "{{logo")]', $document->body);
+    }
+
     private static function replaceLogoPlaceholders(HTMLDocument $document, bool $hasLogo): void
     {
-        $nodes = (new XPath($document))->query('.//text()[contains(., "{{logo}}")] ', $document->body);
-        foreach ($nodes as $node) {
+        foreach (self::logoTextNodes($document) as $node) {
             if (!$node instanceof Text) {
                 continue;
             }
 
-            $parts = explode('{{logo}}', $node->data);
+            preg_match_all(self::LOGO_PATTERN, $node->data, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+            if ($matches === []) {
+                continue;
+            }
+
             $fragment = $document->createDocumentFragment();
-            foreach ($parts as $index => $part) {
-                if ($index > 0 && $hasLogo) {
+            $offset = 0;
+            foreach ($matches as $match) {
+                [$placeholder, $position] = $match[0];
+                $fragment->append(substr($node->data, $offset, $position - $offset));
+                $offset = $position + strlen($placeholder);
+
+                if ($hasLogo) {
+                    $width = (int) ($match[1][0] ?? self::DEFAULT_LOGO_WIDTH);
                     $image = $document->createElement('img');
                     $image->setAttribute('src', 'cid:' . WpEmailLogo::CONTENT_ID);
                     $image->setAttribute('alt', 'Logo');
-                    $image->setAttribute('width', '90');
-                    $image->setAttribute('style', 'display:block;width:90px;max-width:100%;height:auto;border:0;');
+                    $image->setAttribute('width', (string) $width);
+                    $image->setAttribute('style', "display:block;width:{$width}px;max-width:100%;height:auto;border:0;");
                     $fragment->append($image);
                 }
-                $fragment->append($part);
             }
+            $fragment->append(substr($node->data, $offset));
             $node->replaceWith($fragment);
         }
     }

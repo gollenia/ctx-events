@@ -5756,3 +5756,44 @@ msgstr ""
 
 msgid "The payment reservation has ended."
 msgstr ""
+
+#: includes/Communication/Infrastructure/WpEmailOptions.php:28
+msgid "Use {{logo:120}} to set the logo width to 120 pixels."
+msgstr ""
+
+msgid "Ticket added"
+msgstr ""
+
+msgid "Sent to the customer when a ticket is added to an open booking."
+msgstr ""
+
+msgid "A ticket was added to your booking"
+msgstr ""
+
+msgid "A ticket was added to your booking {{booking.reference}} for {{event.name}}."
+msgstr ""
+
+msgid "New booking total: {{booking.price}}"
+msgstr ""
+
+msgid "Amount still due: {{booking.amount_due}}"
+msgstr ""
+
+msgid "Amount due"
+msgstr ""
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:145
+msgid "Admin: booking confirmed manually"
+msgstr ""
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:146
+msgid "Sent to admins when a booking is manually confirmed."
+msgstr ""
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:149
+msgid "A booking was confirmed manually"
+msgstr ""
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:150
+msgid "Booking {{booking.reference}} for {{event.name}} was confirmed manually."
+msgstr ""

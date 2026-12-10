@@ -123,6 +123,15 @@ final readonly class DefaultEmailTemplatePresetProvider implements EmailTemplate
                 body: __('A ticket in your booking has been cancelled.', 'ctx-events'),
             ),
             EmailTemplatePreset::create(
+                key: EmailTemplateKey::TICKET_ADDED,
+                label: __('Ticket added', 'ctx-events'),
+                description: __('Sent to the customer when a ticket is added to an open booking.', 'ctx-events'),
+                trigger: EmailTrigger::TICKET_ADDED,
+                target: EmailTarget::CUSTOMER,
+                subject: __('A ticket was added to your booking', 'ctx-events'),
+                body: $this->ticketAddedBody(),
+            ),
+            EmailTemplatePreset::create(
                 key: EmailTemplateKey::ADMIN_BOOKING_PENDING_MANUAL,
                 label: __('Admin: booking pending manual', 'ctx-events'),
                 description: __('Sent to admins when a new booking needs manual handling.', 'ctx-events'),
@@ -177,6 +186,23 @@ final readonly class DefaultEmailTemplatePresetProvider implements EmailTemplate
                 body: __('A new booking was received for {{event.name}}.', 'ctx-events'),
             ),
         );
+    }
+
+    private function ticketAddedBody(): string
+    {
+        $paragraphs = [
+            __('A ticket was added to your booking {{booking.reference}} for {{event.name}}.', 'ctx-events'),
+            __('New booking total: {{booking.price}}', 'ctx-events'),
+            __('Amount still due: {{booking.amount_due}}', 'ctx-events'),
+        ];
+        $content = array_map(static fn (string $text): array => [
+            'type' => 'paragraph',
+            'content' => [['type' => 'text', 'text' => $text]],
+        ], $paragraphs);
+        $content[] = ['type' => 'attendeeTable'];
+        $content[] = ['type' => 'paymentInformation'];
+
+        return json_encode(['type' => 'doc', 'content' => $content], JSON_THROW_ON_ERROR);
     }
 
     private function paymentRetryBody(string $message): string

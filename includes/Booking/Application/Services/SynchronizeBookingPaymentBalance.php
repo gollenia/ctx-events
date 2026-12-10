@@ -12,6 +12,9 @@ use Contexis\Events\Booking\Domain\ValueObjects\LogEntry;
 use Contexis\Events\Communication\Application\Contracts\BookingEmailTrigger;
 use Contexis\Events\Communication\Domain\Enums\EmailTrigger;
 use Contexis\Events\Payment\Domain\Enums\TransactionStatus;
+use Contexis\Events\Payment\Domain\ReservesBookingCapacity;
+use Contexis\Events\Payment\Domain\Transaction;
+use Contexis\Events\Payment\Application\Services\StartReservedPayment;
 use Contexis\Events\Payment\Domain\GatewayRepository;
 use Contexis\Events\Payment\Domain\TransactionRepository;
 use Contexis\Events\Shared\Domain\Contracts\Clock;
@@ -49,7 +52,7 @@ final class SynchronizeBookingPaymentBalance
         }
 
         if ($afterAmount->amountCents > $beforeAmount->amountCents) {
-            $this->createAdditionalPayment(
+            $this->createPaymentAndNotify(
                 $after,
                 Price::from($afterAmount->amountCents - $beforeAmount->amountCents, $afterAmount->currency),
             );
@@ -62,22 +65,69 @@ final class SynchronizeBookingPaymentBalance
 
         $outstandingCents = max(0, $afterAmount->amountCents - $paidCents);
         if ($outstandingCents > 0) {
-            $this->createAdditionalPayment($after, Price::from($outstandingCents, $afterAmount->currency));
+            $this->createPaymentAndNotify($after, Price::from($outstandingCents, $afterAmount->currency));
             return;
         }
 
-        if ($paidCents > $afterAmount->amountCents) {
-            $this->bookingRepository->update($after->appendLogEntry(new LogEntry(
-                eventType: BookingLogEvent::Updated,
-                level: BookingLogLevel::Warning,
-                actor: $this->currentActorProvider->current(),
-                timestamp: $this->clock->now(),
-                message: sprintf(
-                    'The booking total was reduced. Refund %.2f externally.',
-                    ($paidCents - $afterAmount->amountCents) / 100,
-                ),
-            )));
+        $this->recordRefundDue($after, $paidCents);
+    }
+
+    public function prepareAddedAttendee(Booking $before, Booking $after): void
+    {
+        if ($before->priceSummary->finalPrice->equals($after->priceSummary->finalPrice) || $after->id === null) {
+            return;
         }
+
+        if ($before->paymentAttemptInProgress !== null) {
+            throw new \DomainException('The previous payment is still being processed.');
+        }
+
+        $this->cancelPendingTransactions($this->transactionRepository->findByBookingId($after->id)->toArray());
+        foreach ($this->transactionRepository->findByBookingId($after->id) as $transaction) {
+            if ($transaction->status === TransactionStatus::PENDING) {
+                throw new \DomainException('The previous payment is still being processed.');
+            }
+        }
+    }
+
+    public function synchronizeAddedAttendee(Booking $before, Booking $after): void
+    {
+        if ($before->priceSummary->finalPrice->equals($after->priceSummary->finalPrice) || $after->id === null) {
+            return;
+        }
+
+        $paidCents = 0;
+        foreach ($this->transactionRepository->findByBookingId($after->id) as $transaction) {
+            if ($transaction->status === TransactionStatus::PAID) {
+                $paidCents += $transaction->amount->toInt();
+            }
+        }
+
+        $total = $after->priceSummary->finalPrice;
+        if ($paidCents < $total->toInt() && $after->gateway !== null && $after->gateway !== ''
+            && ($after->paymentReservationEndsAt === null || $after->paymentReservationEndsAt > $this->clock->now())) {
+            $this->createPayment($after, $total->withAmount($total->toInt() - $paidCents));
+            return;
+        }
+
+        $this->recordRefundDue($after, $paidCents);
+    }
+
+    private function recordRefundDue(Booking $booking, int $paidCents): void
+    {
+        $difference = $paidCents - $booking->priceSummary->finalPrice->toInt();
+        if ($difference <= 0 || $booking->id === null) {
+            return;
+        }
+
+        $updated = $booking->appendLogEntry(new LogEntry(
+            eventType: BookingLogEvent::Updated,
+            level: BookingLogLevel::Warning,
+            actor: $this->currentActorProvider->current(),
+            timestamp: $this->clock->now(),
+            message: sprintf('The booking total was reduced. Refund %.2f externally.', $difference / 100),
+        ));
+        $this->bookingRepository->updateStatus($booking->id, $booking->status, $updated->logEntries);
     }
 
     /** @param list<\Contexis\Events\Payment\Domain\Transaction> $transactions */
@@ -97,33 +147,43 @@ final class SynchronizeBookingPaymentBalance
         }
     }
 
-    private function createAdditionalPayment(Booking $booking, Price $amount): void
+    private function createPaymentAndNotify(Booking $booking, Price $amount): void
     {
         if ($amount->isFree()) {
             return;
         }
 
+        $transaction = $this->createPayment($booking, $amount);
+        if ($transaction->checkoutUrl !== null) {
+            $this->bookingEmailTrigger->trigger(EmailTrigger::BOOKING_PAYMENT_LINK, $transaction->bookingId);
+        }
+    }
+
+    private function createPayment(Booking $booking, Price $amount): Transaction
+    {
         $gatewayId = trim((string) $booking->gateway);
         $gateway = $this->gatewayRepository->find($gatewayId);
         if ($gateway === null) {
             throw new \DomainException("Payment gateway not found: {$gatewayId}");
         }
 
-        $transaction = $gateway->initiatePayment($booking, $amount);
-        $this->transactionRepository->save($transaction);
-        $this->bookingRepository->update($booking->appendLogEntry(new LogEntry(
+        if ($gateway instanceof ReservesBookingCapacity && $booking->paymentReservationEndsAt !== null) {
+            $transaction = (new StartReservedPayment($this->bookingRepository, $this->transactionRepository))
+                ->execute($booking, $gateway, $amount);
+        } else {
+            $transaction = $gateway->initiatePayment($booking, $amount);
+            $this->transactionRepository->save($transaction);
+        }
+
+        $updated = $booking->appendLogEntry(new LogEntry(
             eventType: BookingLogEvent::Updated,
             level: BookingLogLevel::Info,
             actor: $this->currentActorProvider->current(),
             timestamp: $this->clock->now(),
-            message: sprintf(
-                'Open payment of %.2f created after booking update.',
-                $amount->amountCents / 100,
-            ),
-        )));
+            message: sprintf('Open payment of %.2f created after booking update.', $amount->amountCents / 100),
+        ));
+        $this->bookingRepository->updateStatus($transaction->bookingId, $booking->status, $updated->logEntries);
 
-        if ($transaction->checkoutUrl !== null) {
-            $this->bookingEmailTrigger->trigger(EmailTrigger::BOOKING_PAYMENT_LINK, $transaction->bookingId);
-        }
+        return $transaction;
     }
 }

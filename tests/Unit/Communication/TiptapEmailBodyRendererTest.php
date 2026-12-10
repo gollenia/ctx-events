@@ -279,3 +279,28 @@ test('summarizes booked tickets by unit price when there is no attendee form', f
         ->toContain('<tfoot>', 'colspan="3"', '39.00 EUR')
         ->not->toContain('Erika Muster', 'Date of birth');
 });
+
+test('the ticket-added template distinguishes the booking total from the remaining amount', function () {
+    $event = FakeEventFactory::create(708);
+    $booking = FakeMailBookingFactory::create($event->id);
+    $paid = \Contexis\Events\Payment\Domain\Transaction::forBankTransfer(
+        \Contexis\Events\Booking\Domain\ValueObjects\BookingId::from(1),
+        $booking->priceSummary->finalPrice->withAmount(2000),
+        'offline',
+    )->complete();
+    $preset = (new \Contexis\Events\Communication\Infrastructure\DefaultEmailTemplatePresetProvider())
+        ->find(\Contexis\Events\Communication\Domain\Enums\EmailTemplateKey::TICKET_ADDED);
+
+    expect($preset->definition->target)->toBe(\Contexis\Events\Communication\Domain\Enums\EmailTarget::CUSTOMER);
+    $rendered = (new TiptapEmailBodyRenderer(new TiptapDocumentRenderer(), new EmailTemplateTokenReplacer()))->render(
+        $preset->definition->body,
+        new TriggeredEmailContext(
+            booking: $booking,
+            event: $event,
+            attendees: AttendeeCollection::empty(),
+            transactions: TransactionCollection::from($paid),
+        ),
+    );
+
+    expect($rendered->content)->toContain('New booking total: 50.00 EUR', 'Amount still due: 30.00 EUR');
+});

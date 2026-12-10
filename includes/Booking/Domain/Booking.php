@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Contexis\Events\Booking\Domain;
 
 use Contexis\Events\Booking\Domain\ValueObjects\BookingCode;
+use Contexis\Events\Booking\Domain\Enums\AttendeeStatus;
 use Contexis\Events\Booking\Domain\ValueObjects\BookingId;
 use Contexis\Events\Booking\Domain\ValueObjects\BookingNotesCollection;
 use Contexis\Events\Booking\Domain\ValueObjects\BookingReference;
@@ -124,11 +125,24 @@ final readonly class Booking
 
 	public function canAddAttendee(): bool
 	{
-		return $this->status !== BookingStatus::APPROVED;
+		return $this->status !== BookingStatus::APPROVED && $this->canChangeAttendees();
+	}
+
+	public function canChangeAttendees(): bool
+	{
+		return $this->status !== BookingStatus::CANCELED;
+	}
+
+	public function ensureAttendeesCanBeChanged(): void
+	{
+		if (!$this->canChangeAttendees()) {
+			throw new \DomainException('Attendees cannot be changed on a cancelled booking.');
+		}
 	}
 
 	public function ensureAttendeeCanBeAdded(): void
 	{
+		$this->ensureAttendeesCanBeChanged();
 		if (!$this->canAddAttendee()) {
 			throw new \DomainException('Attendees cannot be added to a confirmed booking.');
 		}
@@ -145,6 +159,8 @@ final readonly class Booking
 			$this->ensureAttendeeCanBeAdded();
 		}
 
+		$this->ensureLockedAttendeesAreRetained($attendees);
+
 		return clone($this, [
 			'email' => $registration->requireEmail(),
 			'name' => $registration->requirePersonName(),
@@ -155,6 +171,25 @@ final readonly class Booking
             'logEntries' => $this->logEntries,
 			'priceSummary' => $priceSummary,
 		]);
+	}
+
+	private function ensureLockedAttendeesAreRetained(AttendeeCollection $attendees): void
+	{
+		foreach ($this->attendees as $existing) {
+			if ($this->canChangeAttendees() && $existing->status !== AttendeeStatus::CANCELLED) {
+				continue;
+			}
+
+			$replacement = $existing->id === null
+				? (in_array($existing, $attendees->toArray(), true) ? $existing : null)
+				: $attendees->getById($existing->id);
+
+			if ($replacement === null || $replacement->status !== $existing->status
+				|| !$replacement->ticketId->equals($existing->ticketId)
+				|| !$replacement->ticketPrice->equals($existing->ticketPrice)) {
+				throw new \DomainException('Cancelled attendees or attendees of cancelled bookings cannot be removed or changed.');
+			}
+		}
 	}
 
 }
