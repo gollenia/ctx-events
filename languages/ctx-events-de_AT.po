@@ -5788,3 +5788,7 @@ msgstr "Die Buchung {{booking.reference}} für {{event.name}} wurde manuell best
 #: includes/Communication/Infrastructure/TiptapDocumentRenderer.php:223
 msgid "Cancellation fee (included in total)"
 msgstr "Stornokosten (im Gesamtpreis enthalten)"
+
+#: src/shared/emails/extensions.ts:217
+msgid "Example"
+msgstr "Beispiel"

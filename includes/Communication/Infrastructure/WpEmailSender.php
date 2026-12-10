@@ -28,20 +28,20 @@ final class WpEmailSender implements EmailSender
         }
 
         $attachments = $this->createTemporaryAttachments($email->attachments);
-        $embedInlineAttachments = static function ($mailer) use ($inlineAttachments): void {
-            foreach ($inlineAttachments as $attachment) {
-                $mailer->addEmbeddedImage(
-                    $attachment['path'],
-                    $attachment['contentId'],
-                    $attachment['filename'],
-                    'base64',
-                    $attachment['mimeType'],
-                );
+        $embeds = array_column($inlineAttachments, 'path', 'contentId');
+        $metadataByPath = array_column($inlineAttachments, null, 'path');
+        $setEmbedMetadata = static function (array $args) use ($metadataByPath): array {
+            $attachment = $metadataByPath[$args['path']] ?? null;
+            if ($attachment !== null) {
+                $args['name'] = $attachment['filename'];
+                $args['type'] = $attachment['mimeType'];
             }
+
+            return $args;
         };
 
-        if ($inlineAttachments !== []) {
-            add_action('phpmailer_init', $embedInlineAttachments);
+        if ($embeds !== []) {
+            add_filter('wp_mail_embed_args', $setEmbedMetadata);
         }
 
         try {
@@ -51,10 +51,11 @@ final class WpEmailSender implements EmailSender
                 $body,
                 $headers,
                 $attachments,
+                $embeds,
             );
         } finally {
-            if ($inlineAttachments !== []) {
-                remove_action('phpmailer_init', $embedInlineAttachments);
+            if ($embeds !== []) {
+                remove_filter('wp_mail_embed_args', $setEmbedMetadata);
             }
 
             foreach (array_merge($attachments, array_column($inlineAttachments, 'path')) as $attachment) {

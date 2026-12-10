@@ -3,6 +3,7 @@ import Suggestion, {
 	type SuggestionProps,
 } from '@tiptap/suggestion';
 import { PluginKey } from '@tiptap/pm/state';
+import type { DOMOutputSpec } from '@tiptap/pm/model';
 import { ReactNodeViewRenderer } from '@tiptap/react';
 import { Icon, type IconType } from '@wordpress/components';
 import { createElement, renderToString } from '@wordpress/element';
@@ -174,6 +175,7 @@ const createMailBlockNode = (
 	name: 'registrationData' | 'attendeeTable' | 'paymentInformation' | 'paymentRetry',
 	label: string,
 	hint?: string,
+	preview?: DOMOutputSpec,
 ) =>
 	Node.create({
 		name,
@@ -193,19 +195,54 @@ const createMailBlockNode = (
 					class: 'ctx-email-block',
 				}),
 				label,
+				...(preview ? [preview] : []),
 				...(hint ? [['span', { class: 'ctx-email-block__hint' }, hint]] : []),
 			];
 		},
 	});
 
+const mailBlockPreview = (
+	columns: string[],
+	rows: string[][],
+): DOMOutputSpec => {
+	const renderRow = (values: string[], className: string): DOMOutputSpec => [
+		'div',
+		{ class: className, style: `--preview-columns:${values.length}` },
+		...values.map((value): DOMOutputSpec => ['span', value]),
+	];
+
+	return [
+		'div',
+		{ class: 'ctx-email-block__preview' },
+		['span', { class: 'ctx-email-block__example' }, __('Example', 'ctx-events')],
+		renderRow(columns, 'ctx-email-block__preview-row ctx-email-block__preview-row--labels'),
+		...rows.map((row) => renderRow(row, 'ctx-email-block__preview-row')),
+	];
+};
+
 export const RegistrationDataNode = createMailBlockNode(
 	'registrationData',
 	__('Registration data block', 'ctx-events'),
+	undefined,
+	mailBlockPreview(
+		[__('Name', 'ctx-events'), __('Email', 'ctx-events')],
+		[['Alex Muster', 'alex@example.org']],
+	),
 );
 
 export const AttendeeTableNode = createMailBlockNode(
 	'attendeeTable',
 	__('Attendee table block', 'ctx-events'),
+	undefined,
+	mailBlockPreview(
+		[
+			__('Ticket', 'ctx-events'),
+			__('Name', 'ctx-events'),
+			__('Date of birth', 'ctx-events'),
+			__('Price', 'ctx-events'),
+		],
+		[['Standard', 'Alex Muster', '12.03.1995', '25,00 €']],
+	),
 );
 
 export const PaymentRetryNode = createMailBlockNode(
@@ -219,6 +256,10 @@ export const PaymentInformationNode = createMailBlockNode(
 	__(
 		'This block is not displayed when the booking total is zero or no payment information is available.',
 		'ctx-events',
+	),
+	mailBlockPreview(
+		[__('Payment method', 'ctx-events'), __('Amount', 'ctx-events')],
+		[[__('Bank Transfer', 'ctx-events'), '25,00 €']],
 	),
 );
 

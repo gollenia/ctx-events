@@ -5801,3 +5801,7 @@ msgstr ""
 #: includes/Communication/Infrastructure/TiptapDocumentRenderer.php:223
 msgid "Cancellation fee (included in total)"
 msgstr ""
+
+#: src/shared/emails/extensions.ts:217
+msgid "Example"
+msgstr ""

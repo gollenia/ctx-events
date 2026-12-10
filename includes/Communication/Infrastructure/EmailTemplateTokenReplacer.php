@@ -61,11 +61,24 @@ final class EmailTemplateTokenReplacer
             '{{booking.price}}' => $replace($this->formatPrice($context->booking->priceSummary->finalPrice)),
             '{{booking.cancellation_reason}}' => $replace($context->cancellationReason),
             '{{event.name}}' => $replace($context->event->name),
-            '{{event.start}}' => $replace($context->event->startDate->format('Y-m-d H:i')),
-            '{{event.end}}' => $replace($context->event->endDate->format('Y-m-d H:i')),
+            '{{event.start}}' => $replace($this->formatEventDate($context->event->startDate)),
+            '{{event.end}}' => $replace($this->formatEventDate($context->event->endDate)),
             '{{event.location}}' => $replace($context->eventLocationName),
             '{{event.speaker}}' => $replace($context->eventSpeakerName),
         ];
+    }
+
+    private function formatEventDate(\DateTimeImmutable $date): string
+    {
+        if (!function_exists('wp_date') || !function_exists('get_option')) {
+            return $date->format('Y-m-d H:i');
+        }
+
+        $format = trim((string) get_option('date_format', 'Y-m-d') . ' ' . (string) get_option('time_format', 'H:i'));
+
+        $formatted = wp_date($format, $date->getTimestamp(), $date->getTimezone());
+
+        return $formatted === false ? $date->format($format) : $formatted;
     }
 
     private function formatPrice(Price $price): string

@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.3.2
+
+### Added
+
+- Show example previews of the registration, attendee and payment blocks in the email editor.
+
+### Fixed
+
+- Pass the email logo and payment QR images to WordPress as inline embeds.
+- Format event dates in emails using the WordPress language and date and time settings, in the event's time zone.
+
 ## 1.3.1
 
 ### Added
