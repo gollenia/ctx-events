@@ -18,6 +18,7 @@ import {
 	Notice,
 	PanelBody,
 	Spinner,
+	ToggleControl,
 } from '@wordpress/components';
 import {
 	lazy,
@@ -29,6 +30,8 @@ import {
 import { __ } from '@wordpress/i18n';
 import type { MailTemplate } from '../../../../types/types';
 import icons from '../icons';
+import ConfirmTemplateReset from '@events/emails/ConfirmTemplateReset';
+import { downloadTemplate, useTemplateTransfer } from '@events/emails/useTemplateTransfer';
 import type { BookingSidebarProps } from './types';
 
 const EmailTemplateEditor = lazy(
@@ -60,15 +63,18 @@ const MailSettings = ({ meta, updateMeta }: BookingSidebarProps) => {
 		sort: { field: 'label', direction: 'asc' },
 		filters: [],
 		titleField: 'label',
-		fields: ['label', 'target', 'trigger', 'scope'],
+		fields: ['label', 'target', 'trigger', 'scope', 'enabled'],
 	});
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [form, setForm] = useState<MailTemplate | null>(null);
+	const [resetTemplate, setResetTemplate] = useState<MailTemplate | null>(null);
+	const [imported, setImported] = useState(false);
+	const transfer = useTemplateTransfer((template) => { setActiveKey(template.key); setForm(template); setView('editor'); setImported(true); setError(null); });
 	const overrides = meta._booking_mails ?? [];
 
 	useEffect(() => {
-		apiFetch({ path: '/events/v3/emails' })
+		apiFetch<MailTemplate[]>({ path: '/events/v3/emails' })
 			.then((data: MailTemplate[]) => {
 				setBaseTemplates(data);
 				setActiveKey(data[0]?.key ?? '');
@@ -98,10 +104,6 @@ const MailSettings = ({ meta, updateMeta }: BookingSidebarProps) => {
 		[templates, overrides],
 	);
 
-	useEffect(() => {
-		const template = templates.find((item) => item.key === activeKey) ?? null;
-		setForm(template);
-	}, [activeKey, templates]);
 
 	const filteredRows = useMemo(() => {
 		const search = (tableView.search ?? '').trim().toLowerCase();
@@ -154,8 +156,7 @@ const MailSettings = ({ meta, updateMeta }: BookingSidebarProps) => {
 		return items;
 	}, [tableRows, tableView]);
 
-	const tableFields = useMemo<Array<DataFieldConfig>>(
-		() => [
+	const tableFields: Array<DataFieldConfig> = [
 			{
 				id: 'label',
 				label: __('Mail', 'ctx-events'),
@@ -168,7 +169,7 @@ const MailSettings = ({ meta, updateMeta }: BookingSidebarProps) => {
 						gap={0}
 						style={{ alignItems: 'flex-start' }}
 					>
-						<strong style={{ fontSize: '13px' }}>{item.label}</strong>
+						<strong style={{ fontSize: '13px' }}><a href="#" onClick={(event) => { event.preventDefault(); openTemplate(item.key); }}>{item.label}</a></strong>
 					</Flex>
 				),
 			},
@@ -208,28 +209,18 @@ const MailSettings = ({ meta, updateMeta }: BookingSidebarProps) => {
 					</span>
 				),
 			},
-		],
-		[],
-	);
-
-	const tableActions = useMemo<Array<DataTableAction>>(
-		() => [
 			{
-				id: 'edit',
-				label: __('Edit', 'ctx-events'),
-				isPrimary: true,
-				callback: (items) => {
-					const item = items[0] as MailSettingsTableRow | undefined;
-					if (!item) {
-						return;
-					}
-
-					openTemplate(item.key);
-				},
+				id: 'enabled',
+				label: __('Enabled', 'ctx-events'),
+				render: (item: MailSettingsTableRow) => <ToggleControl label={<span className="screen-reader-text">{item.label}: {__('Enabled', 'ctx-events')}</span>} checked={item.enabled} onChange={(enabled) => updateOverride({ ...item, enabled })} />,
 			},
-		],
-		[],
-	);
+	];
+
+	const tableActions: Array<DataTableAction> = [
+		{ id: 'import', label: __('Import email', 'ctx-events'), callback: (items) => transfer.chooseImport(items[0] as MailTemplate) },
+		{ id: 'export', label: __('Export email', 'ctx-events'), callback: (items) => downloadTemplate(items[0] as MailTemplate) },
+		{ id: 'reset', label: __('Use global template', 'ctx-events'), disabled: (item: MailSettingsTableRow) => !item.hasOverride, callback: (items) => setResetTemplate(items[0] as MailTemplate) },
+	];
 
 	const updateOverride = (template: MailTemplate) => {
 		const nextOverride = createMailTemplateOverride(template);
@@ -250,21 +241,20 @@ const MailSettings = ({ meta, updateMeta }: BookingSidebarProps) => {
 
 		setError(null);
 		updateOverride(form);
+		setView('list');
 	};
 
 	const handleReset = () => {
-		if (!form) {
-			return;
-		}
-
+		if (!resetTemplate) return;
+		updateMeta({ _booking_mails: overrides.filter((item) => item.key !== resetTemplate.key) });
+		setResetTemplate(null);
 		setError(null);
-		updateMeta({
-			_booking_mails: overrides.filter((item) => item.key !== form.key),
-		});
 	};
 
 	const openTemplate = (templateKey: string) => {
 		setActiveKey(templateKey);
+		setImported(false);
+		setForm(templates.find((template) => template.key === templateKey) ?? null);
 		setError(null);
 		setView('editor');
 	};
@@ -302,6 +292,7 @@ const MailSettings = ({ meta, updateMeta }: BookingSidebarProps) => {
 				</Button>
 			</PanelBody>
 
+			<input ref={transfer.inputRef} type="file" accept=".json,application/json" hidden onChange={(event) => void transfer.handleFile(event)} />
 			{isOpen ? (
 				<Modal
 					title={__('Mail Settings', 'ctx-events')}
@@ -310,6 +301,8 @@ const MailSettings = ({ meta, updateMeta }: BookingSidebarProps) => {
 					className="events-booking-mail-settings-modal-shell"
 				>
 					<Flex direction="column" gap={4}>
+						{transfer.error && <Notice status="error" onRemove={transfer.clearError}>{transfer.error}</Notice>}
+						{resetTemplate && <ConfirmTemplateReset eventSpecific onClose={() => setResetTemplate(null)} onConfirm={handleReset} />}
 						{loading ? <Spinner /> : null}
 						{!loading && error && view === 'list' ? (
 							<Notice status="error" isDismissible={false}>
@@ -323,6 +316,9 @@ const MailSettings = ({ meta, updateMeta }: BookingSidebarProps) => {
 						) : null}
 						{!loading && templates.length && view === 'list' ? (
 							<div className="events-booking-mail-settings-list">
+								<Notice status="info" isDismissible={false}>
+									{__('Update the event to apply changes to its email settings.', 'ctx-events')}
+								</Notice>
 								<DataTable<MailSettingsTableRow>
 									data={filteredRows}
 									fields={tableFields}
@@ -352,16 +348,10 @@ const MailSettings = ({ meta, updateMeta }: BookingSidebarProps) => {
 									gap={4}
 									style={{ flexWrap: 'wrap' }}
 								>
-									<Button variant="tertiary" onClick={() => setView('list')}>
-										{__('Back', 'ctx-events')}
-									</Button>
 									<FlexBlock>
 										<h2 style={{ margin: 0, fontSize: '20px', lineHeight: 1.2 }}>
 											{form.label}
 										</h2>
-										<p style={{ margin: '0.25rem 0 0', color: '#4b5563' }}>
-											{form.description}
-										</p>
 									</FlexBlock>
 								</Flex>
 								{activeOverride ? (
@@ -382,26 +372,25 @@ const MailSettings = ({ meta, updateMeta }: BookingSidebarProps) => {
 								)}
 							</Notice>
 						) : null}
+						{view === 'editor' && imported && <Notice status="info" isDismissible={false}>{__('Email imported. Review it and save your changes.', 'ctx-events')}</Notice>}
 						{view === 'editor' && form ? (
 							<Suspense fallback={<Spinner />}>
 								<EmailTemplateEditor
 									template={form}
 									onChange={setForm}
 									onSave={handleSave}
-									onReset={handleReset}
-									onClose={closeModal}
+									onClose={() => setView('list')}
 									error={error}
+									showEnabledToggle={false}
 									saveLabel={__('Use for this event', 'ctx-events')}
-									resetLabel={__('Use global template', 'ctx-events')}
-									icalDefaultLabel={__('Use global email template setting', 'ctx-events')}
 								/>
 							</Suspense>
 						) : null}
-						<Flex justify="flex-end">
+						{view === 'list' && <Flex justify="flex-end">
 							<Button variant="secondary" onClick={closeModal}>
 								{__('Close', 'ctx-events')}
 							</Button>
-						</Flex>
+						</Flex>}
 					</Flex>
 				</Modal>
 			) : null}

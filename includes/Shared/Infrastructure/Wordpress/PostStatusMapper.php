@@ -14,6 +14,8 @@ final class PostStatusMapper
             'private' => Status::Private,
             'trash'   => Status::Trash,
             'draft'   => Status::Draft,
+			'pending' => Status::Pending,
+			'cancelled' => Status::Cancelled,
 			'future'  => Status::Future,
             default   => Status::Draft,
         };
@@ -27,6 +29,8 @@ final class PostStatusMapper
             Status::Trash        => 'trash',
 			Status::Future       => 'future',
             Status::Draft          => 'draft',
+            Status::Pending        => 'pending',
+            Status::Cancelled      => 'cancelled',
         };
     }
 }

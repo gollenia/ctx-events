@@ -18,6 +18,7 @@ use Contexis\Events\Booking\Domain\ValueObjects\LogEntryCollection;
 use Contexis\Events\Booking\Domain\ValueObjects\PriceSummary;
 use Contexis\Events\Booking\Domain\ValueObjects\TicketBookings;
 use Contexis\Events\Booking\Domain\ValueObjects\TicketBookingsMap;
+use Contexis\Events\Booking\Infrastructure\Mapper\CouponSnapshotMapper;
 use Contexis\Events\Event\Domain\ValueObjects\EventId;
 use Contexis\Events\Event\Domain\ValueObjects\TicketId;
 use Contexis\Events\Payment\Domain\TransactionRepository;
@@ -47,7 +48,7 @@ class DbBookingRepository implements BookingRepository
             'event_id'     => $booking->eventId->toInt(),
             'email'        => $booking->email->toString(),
             'status'       => $booking->status->value,
-            'price_summary'  => wp_json_encode($booking->priceSummary->toArray()),
+            'price_summary'  => $this->encodePriceSummary($booking),
             'registration' => wp_json_encode($booking->registration->all()),
             'gateway'      => $booking->gateway,
             'coupon_id'    => $booking->coupon?->id?->toInt(),
@@ -194,7 +195,7 @@ class DbBookingRepository implements BookingRepository
             'email'        => $booking->email->toString(),
             'registration' => wp_json_encode($booking->registration->all()),
             'gateway'      => $booking->gateway,
-            'price_summary' => wp_json_encode($booking->priceSummary->toArray()),
+            'price_summary' => $this->encodePriceSummary($booking),
             'notes'        => wp_json_encode($notes->toArray()),
             'log'          => wp_json_encode(array_map(
                 static fn ($entry): array => $entry->toArray(),
@@ -394,6 +395,13 @@ class DbBookingRepository implements BookingRepository
         $conditions = [];
         $params = [];
 
+        if ($query->authorId !== null) {
+            $postsTable = $this->db->getPrefix() . 'posts';
+            $conditions[] = "EXISTS (SELECT 1 FROM {$postsTable} owned_event WHERE owned_event.ID = b.event_id AND owned_event.post_type = %s AND owned_event.post_author = %d)";
+            $params[] = \Contexis\Events\Event\Infrastructure\EventPost::POST_TYPE;
+            $params[] = $query->authorId->toInt();
+        }
+
         if ($query->eventId !== null) {
             $conditions[] = 'b.event_id = %d';
             $params[] = $query->eventId->toInt();
@@ -414,6 +422,15 @@ class DbBookingRepository implements BookingRepository
         }
 
         return [$conditions, $params];
+    }
+
+    private function encodePriceSummary(Booking $booking): string|false
+    {
+        $data = $booking->priceSummary->toArray();
+        if ($booking->coupon !== null) {
+            $data['couponSnapshot'] = CouponSnapshotMapper::toArray($booking->coupon);
+        }
+        return wp_json_encode($data);
     }
 
     private function mapRowToListItem(object $row): BookingListItem
@@ -460,6 +477,7 @@ class DbBookingRepository implements BookingRepository
         return array_values($normalized);
     }
 
+    /** @param array<string, mixed>|object $row */
     private function rowValue(array|object $row, string $key): mixed
     {
         if (is_array($row)) {
@@ -469,11 +487,13 @@ class DbBookingRepository implements BookingRepository
         return $row->{$key} ?? null;
     }
 
+    /** @param array<string, mixed>|object $row */
     private function rowInt(array|object $row, string $key): int
     {
         return (int) $this->rowValue($row, $key);
     }
 
+    /** @param array<string, mixed>|object $row */
     private function rowString(array|object $row, string $key): string
     {
         return (string) $this->rowValue($row, $key);

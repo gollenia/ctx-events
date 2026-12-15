@@ -19,6 +19,7 @@ final readonly class TriggeredEmailContext
         public ?string $eventLocationName = null,
         public ?string $eventSpeakerName = null,
         public ?string $cancellationReason = null,
+        public ?EmailPaymentInformation $examplePayment = null,
     ) {
     }
 }

@@ -1,5 +1,5 @@
 import { EditorContent } from '@tiptap/react';
-import { Button, Flex, Notice, SelectControl, TextControl, ToggleControl } from '@wordpress/components';
+import { Button, Flex, Notice, ToggleControl } from '@wordpress/components';
 import { useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
@@ -9,21 +9,18 @@ import SubjectField from './SubjectField';
 import { getThemeTextColors } from './themeColors';
 import useBodyEditor from './useBodyEditor';
 import useSubjectMentions from './useSubjectMentions';
-import TemplateTransfer from './TemplateTransfer';
+import TestEmail from './TestEmail';
 
 const EmailTemplateEditor = ({
 	template,
 	onChange,
 	onSave,
-	onReset,
 	onClose,
 	saving = false,
 	error = null,
-	resetLabel = __('Reset to preset', 'ctx-events'),
 	saveLabel = __('Save changes', 'ctx-events'),
-	closeLabel = __('Close', 'ctx-events'),
+	closeLabel = __('Cancel', 'ctx-events'),
 	showEnabledToggle = true,
-	icalDefaultLabel = __('Use booking settings default', 'ctx-events'),
 }: EmailTemplateEditorProps) => {
 	const subjectInputRef = useRef<HTMLInputElement | null>(null);
 	const bodyEditor = useBodyEditor({ template, onChange });
@@ -37,7 +34,6 @@ const EmailTemplateEditor = ({
 	return (
 		<div className="ctx-email-editor">
 			<p className="ctx-email-editor__description">{template.description}</p>
-			<TemplateTransfer template={template} editor={bodyEditor.editor} onChange={onChange} />
 			{error ? (
 				<Notice status="error" isDismissible={false}>
 					{error}
@@ -51,24 +47,6 @@ const EmailTemplateEditor = ({
 					onChange={(enabled) => onChange({ ...template, enabled })}
 				/>
 			) : null}
-
-			<TextControl
-				label={__('Reply-To', 'ctx-events')}
-				value={template.replyTo ?? ''}
-				onChange={(replyTo) => onChange({ ...template, replyTo: replyTo || null })}
-			/>
-
-			<SelectControl
-				label={__('Attach event as iCal', 'ctx-events')}
-				help={__('Include the event as an .ics calendar attachment with this email.', 'ctx-events')}
-				value={template.attachIcal === null ? 'inherit' : template.attachIcal ? 'yes' : 'no'}
-				options={[
-					{ label: icalDefaultLabel, value: 'inherit' },
-					{ label: __('Yes', 'ctx-events'), value: 'yes' },
-					{ label: __('No', 'ctx-events'), value: 'no' },
-				]}
-				onChange={(value) => onChange({ ...template, attachIcal: value === 'inherit' ? null : value === 'yes' })}
-			/>
 
 			<SubjectField
 				value={template.subject ?? ''}
@@ -99,15 +77,10 @@ const EmailTemplateEditor = ({
 				</div>
 			</div>
 
+			<TestEmail key={template.key} template={template} />
+
 			<div className="ctx-email-editor__actions">
-				<Flex justify="space-between">
-					<div>
-						{onReset ? (
-							<Button variant="tertiary" onClick={onReset} disabled={saving}>
-								{resetLabel}
-							</Button>
-						) : null}
-					</div>
+				<Flex justify="flex-end">
 					<Flex gap={2}>
 						{onClose ? (
 							<Button variant="secondary" onClick={onClose} disabled={saving}>

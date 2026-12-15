@@ -52,6 +52,7 @@ final readonly class Event
         public ?OccurrenceKey $recurrenceOccurrenceKey = null,
         public bool $isDetached = false,
         public bool $isDaily = false,
+        public bool $autoApproveFreeBookings = false,
     ) {
         if ($this->isDetached !== ($this->recurrenceOccurrenceKey !== null)) {
             throw new \InvalidArgumentException('Only a detached event may have a recurrence occurrence key.');

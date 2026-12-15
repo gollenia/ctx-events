@@ -2,6 +2,10 @@
 	color: var(--wp--preset--color-danger);
 }
 
+.ctx-events-author-scope {
+	margin-top: 16px;
+}
+
 // The events table uses WordPress' fixed table layout. Reserve enough space
 // for the primary event information instead of distributing it evenly across
 // every visible column.

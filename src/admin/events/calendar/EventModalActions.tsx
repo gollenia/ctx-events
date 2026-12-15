@@ -25,6 +25,7 @@ const EventModalActions = ({ event, onCancelled }: EventModalActionsProps) => {
 	const recurrenceSeriesId = (
 		event as ScheduleEvent & { recurrenceSeriesId?: number }
 	).recurrenceSeriesId;
+	const canEdit = (event as ScheduleEvent & { canEdit?: boolean }).canEdit === true;
 	const start = event.start as Temporal.ZonedDateTime;
 	const end = event.end as Temporal.ZonedDateTime;
 	const calendarEvent = { id: eventId, name: event.title ?? '' } as Event;
@@ -55,7 +56,7 @@ const EventModalActions = ({ event, onCancelled }: EventModalActionsProps) => {
 				{event.location && <span>{event.location}</span>}
 				{event.description && <span>{event.description}</span>}
 			</div>
-			<div>
+			{canEdit && <div>
 				{recurrenceSeriesId ? (
 					<Flex justify="space-between">
 						<FlexItem>
@@ -119,7 +120,7 @@ const EventModalActions = ({ event, onCancelled }: EventModalActionsProps) => {
 						</FlexItem>
 					</Flex>
 				)}
-			</div>
+			</div>}
 			{isCancelOpen && (
 				<EventCancelConfirmModal
 					action={cancelAction}

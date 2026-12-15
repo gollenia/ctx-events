@@ -2,6 +2,7 @@ import {
 	CheckboxControl,
 	Flex,
 	PanelBody,
+	ToggleControl,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import DateTimeFieldRow from '../DateTimeFieldRow';
@@ -46,6 +47,15 @@ const EnableBooking = ({ meta, updateMeta }: BookingSidebarProps) => {
 						updateMeta({ _booking_enabled: value });
 					}}
 					disabled={!globallyEnabled}
+					__nextHasNoMarginBottom
+				/>
+
+				<ToggleControl
+					label={__('Automatically approve free bookings', 'ctx-events')}
+					help={__('Only bookings with free tickets and no outstanding amount are approved automatically. This does not apply to tickets made free by a coupon.', 'ctx-events')}
+					checked={Boolean(meta._booking_auto_approve_free)}
+					onChange={(value) => updateMeta({ _booking_auto_approve_free: value })}
+					disabled={!enabled}
 					__nextHasNoMarginBottom
 				/>
 

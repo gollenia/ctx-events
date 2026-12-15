@@ -28,6 +28,7 @@ use Contexis\Events\Event\Domain\ValueObjects\EventId;
 use Contexis\Events\Booking\Domain\ValueObjects\BookingStatus;
 use Contexis\Events\Shared\Presentation\Contracts\RestController;
 use Shuchkin\SimpleXLSXGen;
+use Contexis\Events\Shared\Infrastructure\Spreadsheet\SafeSpreadsheetRows;
 
 final class BookingController implements RestController
 {
@@ -43,7 +44,13 @@ final class BookingController implements RestController
         private ExportEventBookings $exportEventBookings,
         private ResolveBookingPaymentLink $resolveBookingPaymentLink,
         private SendBookingPaymentLink $sendBookingPaymentLink,
+        private BookingAccess $bookingAccess,
     ) {
+    }
+
+    protected function bookingAccess(): BookingAccess
+    {
+        return $this->bookingAccess;
     }
 
     public function register(): void
@@ -54,7 +61,7 @@ final class BookingController implements RestController
             [
                 'methods'             => \WP_REST_Server::READABLE,
                 'callback'            => [$this, 'listBookings'],
-                'permission_callback' => [$this, 'checkBookingAdminPermission'],
+                'permission_callback' => [$this, 'checkBookingListPermission'],
                 'args'                => [
                     'event_id' => ['type' => 'integer', 'required' => false],
                     'status'   => ['type' => 'array', 'required' => false, 'items' => ['type' => 'integer']],
@@ -97,7 +104,7 @@ final class BookingController implements RestController
             [
                 'methods'             => \WP_REST_Server::READABLE,
                 'callback'            => [$this, 'downloadEventBookingsExport'],
-                'permission_callback' => [$this, 'checkBookingAdminPermission'],
+                'permission_callback' => [$this, 'checkBookingEventPermission'],
                 'args'                => [
                     'event_id' => ['type' => 'integer', 'required' => true],
                     'include_attendees' => ['type' => 'boolean', 'required' => false, 'default' => false],
@@ -110,13 +117,13 @@ final class BookingController implements RestController
             [
                 'methods'             => \WP_REST_Server::READABLE,
                 'callback'            => [$this, 'editBooking'],
-                'permission_callback' => '__return_true',
+                'permission_callback' => [$this, 'checkBookingPermission'],
                 'args'                => $baseArgs,
             ],
             [
                 'methods'             => 'PUT',
                 'callback'            => [$this, 'updateBooking'],
-                'permission_callback' => [$this, 'checkBookingAdminPermission'],
+                'permission_callback' => [$this, 'checkBookingPermission'],
                 'args'                => array_merge($baseArgs, [
                     'registration'  => ['required' => true, 'type' => 'object'],
                     'attendees'     => ['required' => true, 'type' => 'array'],
@@ -130,7 +137,7 @@ final class BookingController implements RestController
             [
                 'methods'             => 'POST',
                 'callback'            => [$this, 'addAttendee'],
-                'permission_callback' => [$this, 'checkBookingAdminPermission'],
+                'permission_callback' => [$this, 'checkBookingPermission'],
                 'args'                => array_merge($baseArgs, [
                     'attendee' => ['required' => true, 'type' => 'object'],
                 ]),
@@ -141,7 +148,7 @@ final class BookingController implements RestController
             [
                 'methods'             => 'PUT',
                 'callback'            => [$this, 'updateAttendee'],
-                'permission_callback' => [$this, 'checkBookingAdminPermission'],
+                'permission_callback' => [$this, 'checkBookingPermission'],
                 'args'                => array_merge($baseArgs, [
                     'attendee_id' => ['required' => true, 'type' => 'integer'],
                     'attendee' => ['required' => true, 'type' => 'object'],
@@ -153,7 +160,7 @@ final class BookingController implements RestController
             [
                 'methods'             => 'POST',
                 'callback'            => [$this, 'resolvePaymentLink'],
-                'permission_callback' => [$this, 'checkBookingAdminPermission'],
+                'permission_callback' => [$this, 'checkBookingPermission'],
                 'args'                => $baseArgs,
             ],
         ]);
@@ -162,7 +169,7 @@ final class BookingController implements RestController
             [
                 'methods'             => 'POST',
                 'callback'            => [$this, 'sendPaymentLink'],
-                'permission_callback' => [$this, 'checkBookingAdminPermission'],
+                'permission_callback' => [$this, 'checkBookingPermission'],
                 'args'                => $baseArgs,
             ],
         ]);
@@ -183,6 +190,7 @@ final class BookingController implements RestController
             perPage: (int) $request->get_param('per_page'),
             orderBy: (string) $request->get_param('order_by'),
             order: (string) $request->get_param('order'),
+            authorId: $this->bookingAccess->authorRestriction(),
         );
 
         $result = $this->listBookings->execute($query);
@@ -361,11 +369,11 @@ final class BookingController implements RestController
             return new \WP_REST_Response(['message' => 'Export contains no sheets.'], 500);
         }
 
-        $xlsx = SimpleXLSXGen::fromArray($firstSheet->rows, $firstSheet->name);
+        $xlsx = SimpleXLSXGen::fromArray(SafeSpreadsheetRows::forXlsx($firstSheet->rows), $firstSheet->name);
         $this->applyExportSheetOptions($xlsx, $firstSheet->rows);
 
         foreach ($sheets as $sheet) {
-            $xlsx->addSheet($sheet->rows, $sheet->name);
+            $xlsx->addSheet(SafeSpreadsheetRows::forXlsx($sheet->rows), $sheet->name);
             $this->applyExportSheetOptions($xlsx, $sheet->rows);
         }
 
@@ -378,7 +386,7 @@ final class BookingController implements RestController
      */
     private function applyExportSheetOptions(SimpleXLSXGen $xlsx, array $rows): void
     {
-        if ($rows === [] || !isset($rows[0]) || !is_array($rows[0]) || count($rows[0]) === 0) {
+        if ($rows === [] || !isset($rows[0]) || count($rows[0]) === 0) {
             return;
         }
 

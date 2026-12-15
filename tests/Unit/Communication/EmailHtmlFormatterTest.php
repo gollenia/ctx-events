@@ -24,6 +24,11 @@ function formatTestEmail(string $body, bool $isHtml, string $layout, string $css
         {
             return $this->css;
         }
+
+        public function replyTo(): ?Email
+        {
+            return null;
+        }
     };
 
     return (new EmailHtmlFormatter($options))->format(

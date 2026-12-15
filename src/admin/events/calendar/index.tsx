@@ -22,6 +22,7 @@ import {
 } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import type { TimeScope } from '../../../types/types';
+import type { EventAuthorScope } from '../useFetchEvents';
 import CalendarHeader, { type ScheduleXCalendarApp } from './CalendarHeader';
 import EventModalActions from './EventModalActions';
 import type { CalendarEvent } from './types';
@@ -33,6 +34,7 @@ import {
 import { getCreateEventUrl, getMonthFromScope } from './utils';
 
 interface EventCalendarViewProps {
+	authorScope: EventAuthorScope;
 	filters: Array<DataFilterField>;
 	scope: TimeScope;
 }
@@ -123,6 +125,7 @@ const toScheduleEvent = (
 	people: event.personName ? [event.personName] : undefined,
 	recurrenceSeriesId: event.recurrenceSeriesId,
 	eventId: event.eventId ?? undefined,
+	canEdit: event.canEdit,
 	start: Temporal.Instant.from(event.startDate).toZonedDateTimeISO(timezone),
 	end: Temporal.Instant.from(event.endDate).toZonedDateTimeISO(timezone),
 	calendarId: isHexColor(event.color)
@@ -154,7 +157,7 @@ const createViewStoragePlugin = (
 	};
 };
 
-const EventCalendarView = ({ filters, scope }: EventCalendarViewProps) => {
+const EventCalendarView = ({ filters, scope, authorScope }: EventCalendarViewProps) => {
 	const containerRef = useRef<HTMLDivElement | null>(null);
 	const [isLoading, setIsLoading] = useState(false);
 	const initialMonth = useMemo(() => getMonthFromScope(scope, []), [scope]);
@@ -209,6 +212,8 @@ const EventCalendarView = ({ filters, scope }: EventCalendarViewProps) => {
 				callbacks: {
 					fetchEvents: async (range) => {
 						const params = new URLSearchParams({
+							context: 'edit',
+							author_scope: authorScope,
 							start_date: range.start.toInstant().toString(),
 							end_date: range.end.toInstant().toString(),
 						});
@@ -312,7 +317,7 @@ const EventCalendarView = ({ filters, scope }: EventCalendarViewProps) => {
 				root.unmount();
 			});
 		};
-	}, [currentFiltersKey, filters, setActiveMonth, setStoredView]);
+	}, [currentFiltersKey, filters, authorScope, setActiveMonth, setStoredView]);
 
 	return (
 		<div className="ctx-events-calendar">

@@ -10,7 +10,7 @@ final class PersonIncludes
     ) {
     }
 
-	/** @param array<string, mixed> $includes */
+	/** @param list<string> $includes */
     public static function fromArray(array $includes): self
     {
         return new self(

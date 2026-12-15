@@ -1,5 +1,5 @@
 import apiFetch from '@wordpress/api-fetch';
-import { Modal, Spinner } from '@wordpress/components';
+import { Modal, Notice, Spinner } from '@wordpress/components';
 import { lazy, Suspense, useEffect, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
@@ -10,11 +10,11 @@ const EmailTemplateEditor = lazy(() => import('@events/emails/EmailTemplateEdito
 type Props = {
 	template: MailTemplate | null;
 	onSaved: (template: MailTemplate) => void;
-	onReset: (template: MailTemplate) => void;
 	onClose: () => void;
+	imported?: boolean;
 };
 
-const EmailModal = ({ template, onSaved, onReset, onClose }: Props) => {
+const EmailModal = ({ template, onSaved, onClose, imported = false }: Props) => {
 	const [form, setForm] = useState<MailTemplate | null>(template);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -44,7 +44,6 @@ const EmailModal = ({ template, onSaved, onReset, onClose }: Props) => {
 				subject: form.subject ?? '',
 				body: form.body,
 				replyTo: form.replyTo ?? '',
-				attachIcal: form.attachIcal,
 			},
 		})
 			.then((saved) => {
@@ -58,32 +57,14 @@ const EmailModal = ({ template, onSaved, onReset, onClose }: Props) => {
 			});
 	};
 
-	const handleReset = () => {
-		setSaving(true);
-		setError(null);
-		apiFetch<MailTemplate>({
-			path: `/events/v3/emails/${template.key}`,
-			method: 'DELETE',
-		})
-			.then((saved) => {
-				onReset(saved);
-				setForm(saved);
-				setSaving(false);
-			})
-			.catch((err: { message?: string }) => {
-				setError(err?.message ?? __('Reset failed.', 'ctx-events'));
-				setSaving(false);
-			});
-	};
-
 	return (
 		<Modal onRequestClose={onClose} title={template.label} size="large">
+			{imported && <Notice status="info" isDismissible={false}>{__('Email imported. Review it and save your changes.', 'ctx-events')}</Notice>}
 			<Suspense fallback={<Spinner />}>
 				<EmailTemplateEditor
 					template={form}
 					onChange={setForm}
 					onSave={onSave}
-					onReset={handleReset}
 					onClose={onClose}
 					saving={saving}
 					error={error}

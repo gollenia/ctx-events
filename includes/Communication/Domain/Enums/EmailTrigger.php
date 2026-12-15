@@ -18,4 +18,9 @@ enum EmailTrigger: string
     case BOOKING_CANCELLED = 'booking_cancelled';
     case TICKET_CANCELLED = 'ticket_cancelled';
     case RESPONSIBLE_BOOKING_CREATED = 'responsible_booking_created';
+
+    public function isBookingConfirmation(): bool
+    {
+        return $this === self::BOOKING_CONFIRMED_MANUAL || $this === self::BOOKING_CONFIRMED_ONLINE;
+    }
 }

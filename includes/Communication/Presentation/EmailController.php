@@ -8,6 +8,7 @@ use Contexis\Events\Communication\Application\DTOs\MailCriteria;
 use Contexis\Events\Communication\Application\UseCases\ListEmails;
 use Contexis\Events\Communication\Application\UseCases\ResetEmailTemplate;
 use Contexis\Events\Communication\Application\UseCases\UpdateEmailTemplate;
+use Contexis\Events\Communication\Application\UseCases\SendTestEmail;
 use Contexis\Events\Communication\Domain\Enums\EmailTarget;
 use Contexis\Events\Communication\Domain\Enums\EmailTemplateKey;
 use Contexis\Events\Communication\Domain\Enums\EmailTrigger;
@@ -22,11 +23,22 @@ final class EmailController implements RestController
         private ListEmails $listEmails,
         private UpdateEmailTemplate $updateEmailTemplate,
         private ResetEmailTemplate $resetEmailTemplate,
+        private SendTestEmail $sendTestEmail,
     ) {
     }
 
     public function register(): void
     {
+        register_rest_route('events/v3', '/emails/(?P<key>[a-z0-9_]+)/test', [
+            'methods' => 'POST',
+            'callback' => [$this, 'test'],
+            'permission_callback' => fn (): bool => current_user_can('manage_options'),
+            'args' => [
+                'recipient' => ['type' => 'string', 'format' => 'email', 'required' => true],
+                'subject' => ['type' => 'string', 'required' => true],
+                'body' => ['type' => 'string', 'required' => true],
+            ],
+        ]);
         register_rest_route('events/v3', '/emails', [
             'methods' => 'GET',
             'callback' => [$this, 'index'],
@@ -129,6 +141,26 @@ final class EmailController implements RestController
         $response = array_map(static fn ($item) => MailListItemResource::fromDTO($item), $items->toArray());
 
         return new WP_REST_Response($response, 200);
+    }
+
+    public function test(WP_REST_Request $request): WP_REST_Response
+    {
+        try {
+            $sent = $this->sendTestEmail->execute(
+                (string) $request->get_param('key'),
+                (string) $request->get_param('recipient'),
+                (string) $request->get_param('subject'),
+                (string) $request->get_param('body'),
+            );
+        } catch (\InvalidArgumentException $exception) {
+            return new WP_REST_Response(['message' => __('Invalid template or email address.', 'ctx-events')], 400);
+        } catch (\Throwable $exception) {
+            return new WP_REST_Response(['message' => __('Could not send test email.', 'ctx-events')], 500);
+        }
+
+        return $sent
+            ? new WP_REST_Response(['sent' => true], 200)
+            : new WP_REST_Response(['message' => __('Could not send test email.', 'ctx-events')], 500);
     }
 
     public function update(WP_REST_Request $request): WP_REST_Response

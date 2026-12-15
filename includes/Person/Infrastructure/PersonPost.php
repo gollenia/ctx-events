@@ -21,6 +21,7 @@ class PersonPost extends PostType implements HasMetaData, HasTaxonomies, HasHook
             'public' => false,
             'hierarchical' => false,
             'show_in_rest' => true,
+			'rest_controller_class' => PersonRestController::class,
             'show_in_admin_bar' => true,
             'show_ui' => true,
 			'show_in_menu' => AdminMenu::MENU_SLUG,

@@ -9,6 +9,7 @@ use Contexis\Events\Communication\Domain\Enums\EmailTrigger;
 use Contexis\Events\Communication\Domain\ValueObjects\EmailContext;
 use Contexis\Events\Event\Domain\ValueObjects\EventId;
 use Contexis\Events\Shared\Domain\ValueObjects\Email;
+use Contexis\Events\Booking\Domain\ValueObjects\BookingStatus;
 
 final readonly class EmailDefinition
 {
@@ -23,6 +24,13 @@ final readonly class EmailDefinition
         public string $body,
         public ?Email $replyTo = null,
     ) {
+    }
+
+    public function includesEventCalendar(BookingStatus $status): bool
+    {
+        return $this->target === EmailTarget::CUSTOMER
+            && $this->trigger->isBookingConfirmation()
+            && $status === BookingStatus::APPROVED;
     }
 
     public function matches(EmailContext $context): bool

@@ -6,9 +6,21 @@ namespace Contexis\Events\Booking\Presentation;
 
 trait BookingControllerHelpers
 {
-    public function checkBookingAdminPermission(): bool
+    abstract protected function bookingAccess(): BookingAccess;
+
+    public function checkBookingListPermission(): bool
     {
-        return current_user_can('manage_options');
+        return $this->bookingAccess()->canList();
+    }
+
+    public function checkBookingPermission(\WP_REST_Request $request): bool
+    {
+        return $this->bookingAccess()->canManageReference((string) $request->get_param('uuid'));
+    }
+
+    public function checkBookingEventPermission(\WP_REST_Request $request): bool
+    {
+        return $this->bookingAccess()->canManageEvent((int) $request->get_param('event_id'));
     }
 
     public function isValidBookingUuid(string $value): bool

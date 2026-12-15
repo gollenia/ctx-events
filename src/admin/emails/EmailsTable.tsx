@@ -5,12 +5,14 @@ import type {
 	DataViewConfig,
 } from '@events/datatable/types';
 import apiFetch from '@wordpress/api-fetch';
-import { Spinner } from '@wordpress/components';
+import { Notice, Spinner, ToggleControl } from '@wordpress/components';
 import { useEffect, useMemo, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import StatusPill from '../../shared/status-pill';
 import type { MailTemplate } from '../../types/types';
 import EmailModal from './EmailModal';
+import ConfirmTemplateReset from '@events/emails/ConfirmTemplateReset';
+import { downloadTemplate, useTemplateTransfer } from '@events/emails/useTemplateTransfer';
 
 const targetLabels: Record<string, string> = {
 	customer: __('Customer', 'ctx-events'),
@@ -41,6 +43,11 @@ const EmailsTable = () => {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [activeKey, setActiveKey] = useState<string | null>(null);
+	const [draft, setDraft] = useState<MailTemplate | null>(null);
+	const [resetTemplate, setResetTemplate] = useState<MailTemplate | null>(null);
+	const [resetting, setResetting] = useState(false);
+	const [updating, setUpdating] = useState<string | null>(null);
+	const transfer = useTemplateTransfer((template) => { setDraft(template); setActiveKey(template.key); });
 	const [view, setView] = useState<DataViewConfig>({
 		search: '',
 		page: 1,
@@ -52,7 +59,7 @@ const EmailsTable = () => {
 	});
 
 	useEffect(() => {
-		apiFetch({ path: '/events/v3/emails' })
+		apiFetch<MailTemplate[]>({ path: '/events/v3/emails' })
 			.then((data: MailTemplate[]) => {
 				setEmails(data);
 				setLoading(false);
@@ -93,8 +100,7 @@ const EmailsTable = () => {
 		});
 	}, [emails, view.filters, view.search]);
 
-	const fields = useMemo<Array<DataFieldConfig>>(
-		() => [
+	const fields: Array<DataFieldConfig> = [
 			{
 				id: 'label',
 				label: __('Email', 'ctx-events'),
@@ -107,6 +113,7 @@ const EmailsTable = () => {
 								href="#"
 								onClick={(event) => {
 									event.preventDefault();
+									setDraft(null);
 									setActiveKey(item.key);
 								}}
 							>
@@ -121,6 +128,7 @@ const EmailsTable = () => {
 				label: __('Recipient', 'ctx-events'),
 				enableSorting: true,
 				filterBy: {
+					id: 'target',
 					type: 'text',
 					label: __('All recipients', 'ctx-events'),
 					elements: [
@@ -160,57 +168,46 @@ const EmailsTable = () => {
 				label: __('Enabled', 'ctx-events'),
 				enableSorting: true,
 				isPluginStatus: true,
-				render: (item: MailTemplate) =>
-					item.enabled ? __('Yes', 'ctx-events') : __('No', 'ctx-events'),
+				render: (item: MailTemplate) => (
+					<ToggleControl label={<span className="screen-reader-text">{item.label}: {__('Enabled', 'ctx-events')}</span>} checked={item.enabled} disabled={updating === item.key} onChange={(enabled) => void toggleEnabled(item, enabled)} />
+				),
 			},
-		],
-		[],
-	);
+	];
 
-	const actions = useMemo<Array<DataTableAction>>(
-		() => [
-			{
-				id: 'edit',
-				label: __('Edit', 'ctx-events'),
-				callback: (items) => setActiveKey(items[0]?.key ?? null),
-			},
-			{
-				id: 'toggle-enabled',
-				delete: (item: MailTemplate) => !item.enabled,
-				label: (item: MailTemplate) =>
-					item.enabled
-						? __('Disable', 'ctx-events')
-						: __('Enable', 'ctx-events'),
-				callback: async (items) => {
-					const template = items[0] as MailTemplate | undefined;
+	const toggleEnabled = async (template: MailTemplate, enabled: boolean) => {
+		setUpdating(template.key);
+		try {
+			const updated = await updateTemplateEnabled(template, enabled);
+			setEmails((current) => current.map((item) => item.key === updated.key ? updated : item));
+			setError(null);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : __('Unknown error', 'ctx-events'));
+		} finally {
+			setUpdating(null);
+		}
+	};
 
-					if (!template) {
-						return;
-					}
+	const actions: Array<DataTableAction> = [
+		{ id: 'import', label: __('Import email', 'ctx-events'), callback: (items) => transfer.chooseImport(items[0] as MailTemplate) },
+		{ id: 'export', label: __('Export email', 'ctx-events'), callback: (items) => downloadTemplate(items[0] as MailTemplate) },
+		{ id: 'reset', label: __('Reset template', 'ctx-events'), disabled: (item: MailTemplate) => item.source !== 'database', callback: (items) => setResetTemplate(items[0] as MailTemplate) },
+	];
 
-					try {
-						const updated = await updateTemplateEnabled(
-							template,
-							!template.enabled,
-						);
-						setEmails((current) =>
-							current.map((item) =>
-								item.key === updated.key ? updated : item,
-							),
-						);
-						setError(null);
-					} catch (err) {
-						const message =
-							err && typeof err === 'object' && 'message' in err
-								? String(err.message)
-								: __('Unknown error', 'ctx-events');
-						setError(message);
-					}
-				},
-			},
-		],
-		[],
-	);
+	const confirmReset = async () => {
+		if (!resetTemplate) return;
+		setResetting(true);
+		try {
+			const updated = await apiFetch<MailTemplate>({ path: `/events/v3/emails/${resetTemplate.key}`, method: 'DELETE' });
+			setEmails((current) => current.map((item) => item.key === updated.key ? updated : item));
+			setResetTemplate(null);
+			setError(null);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : __('Reset failed.', 'ctx-events'));
+			setResetTemplate(null);
+		} finally {
+			setResetting(false);
+		}
+	};
 
 	const activeTemplate =
 		activeKey === null
@@ -225,18 +222,23 @@ const EmailsTable = () => {
 		);
 	}
 
-	if (error) {
+	if (error && emails.length === 0) {
 		return <div>{error}</div>;
 	}
 
 	return (
 		<>
+			{error && <Notice status="error" onRemove={() => setError(null)}>{error}</Notice>}
+			{transfer.error && <Notice status="error" onRemove={transfer.clearError}>{transfer.error}</Notice>}
+			<input ref={transfer.inputRef} type="file" accept=".json,application/json" hidden onChange={(event) => void transfer.handleFile(event)} />
+			<div className="ctx-email-list">
 			<DataTable<MailTemplate>
-				data={filteredEmails}
+				data={filteredEmails.map((template) => ({ ...template, id: template.key }))}
 				title={__('Emails', 'ctx-events')}
 				fields={fields}
 				view={view}
 				variant="plugins"
+				availableStatusItems={[]}
 				actions={actions}
 				search={true}
 				onChangeView={(updates) => setView((prev) => ({ ...prev, ...updates }))}
@@ -249,26 +251,22 @@ const EmailsTable = () => {
 				<DataTable.Table />
 				<DataTable.Pagination />
 			</DataTable>
+			</div>
 
+			{resetTemplate && <ConfirmTemplateReset busy={resetting} onClose={() => !resetting && setResetTemplate(null)} onConfirm={() => void confirmReset()} />}
 			<EmailModal
-				template={activeTemplate}
+				template={draft ?? activeTemplate}
+				imported={draft !== null}
 				onSaved={(template) => {
 					setEmails((current) =>
 						current.map((item) =>
 							item.key === template.key ? template : item,
 						),
 					);
-					setActiveKey(template.key);
+					setDraft(null);
+					setActiveKey(null);
 				}}
-				onReset={(template) => {
-					setEmails((current) =>
-						current.map((item) =>
-							item.key === template.key ? template : item,
-						),
-					);
-					setActiveKey(template.key);
-				}}
-				onClose={() => setActiveKey(null)}
+				onClose={() => { setDraft(null); setActiveKey(null); }}
 			/>
 		</>
 	);

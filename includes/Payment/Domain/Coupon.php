@@ -34,6 +34,15 @@ final readonly class Coupon
         return Price::from($minus, $price->currency);
     }
 
+    public function hasSameRedemptionTerms(self $other): bool
+    {
+        return $this->id->equals($other->id)
+            && $this->code->equals($other->code)
+            && $this->discountType === $other->discountType
+            && $this->value === $other->value
+            && $this->isGlobal === $other->isGlobal;
+    }
+
     public function isUsableAt(DateTimeImmutable $now): bool
     {
         if ($this->status !== Status::Published) {

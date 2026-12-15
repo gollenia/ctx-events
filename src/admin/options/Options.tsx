@@ -30,6 +30,7 @@ type OptionField = {
 	editor?: CodeMode;
 	label: string;
 	description?: string;
+	placeholder?: string;
 	value: unknown;
 	options?: Array<string | OptionSelectValue>;
 	domain?: string;
@@ -123,6 +124,18 @@ const renderFieldControl = (
 					onChange={(nextValue) =>
 						onChange(nextValue === '' ? null : Number(nextValue))
 					}
+				/>
+			);
+
+		case 'email':
+			return (
+				<TextControl
+					type="email"
+					label={label}
+					help={description}
+					placeholder={field.placeholder}
+					value={value == null ? '' : String(value)}
+					onChange={onChange}
 				/>
 			);
 

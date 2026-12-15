@@ -24,9 +24,8 @@ final class CalculateBookingPrice
 	{
 		$bookingPrice = $attendees->totalPrice($currency);
 
-		if($bookingPrice->isFree()) return PriceSummary::free();
-
-		$discount = $coupon?->getDiscountAmount($bookingPrice) ?? new Price(0, $currency);
+		$discountAmount = $coupon?->getDiscountAmount($bookingPrice)->toInt() ?? 0;
+		$discount = Price::from(min($bookingPrice->toInt(), $discountAmount), $currency);
 		
 		return PriceSummary::fromValues(
 			bookingPrice: $bookingPrice,

@@ -2,13 +2,15 @@ import PostTable from '@events/datatable/DataTable';
 import type { DataFilterField, DataViewConfig } from '@events/datatable/types';
 
 import { __ } from '@wordpress/i18n';
+import { Button, ButtonGroup } from '@wordpress/components';
+import { useState } from '@wordpress/element';
 import type { TimeScope } from '../../types/types';
 
 import { createActions } from './actions';
 import EventCalendarView from './calendar';
 import { eventStatusItems } from './eventStatusItems';
 import { fields } from './fields';
-import { useFetchEvents } from './useFetchEvents';
+import { useFetchEvents, type EventAuthorScope } from './useFetchEvents';
 import { useStoredView } from './useStoredView';
 
 const getActiveScope = (filters: Array<DataFilterField>): TimeScope => {
@@ -17,6 +19,7 @@ const getActiveScope = (filters: Array<DataFilterField>): TimeScope => {
 };
 
 const EventsList = () => {
+	const [authorScope, setAuthorScope] = useState<EventAuthorScope>('default');
 	const filterConfig: Array<DataFilterField> = [
 		{
 			field: 'date',
@@ -56,7 +59,17 @@ const EventsList = () => {
 
 	console.log('EventsList view', view);
 
-	const { events, loading, statusItems, pagination, markDetached, removeOccurrence } = useFetchEvents(view);
+	const { events, loading, statusItems, pagination, markDetached, removeOccurrence, effectiveAuthorScope } = useFetchEvents(view, authorScope);
+	const selectAuthorScope = (scope: 'mine' | 'all') => {
+		setAuthorScope(scope);
+		setView((previous) => ({
+			...previous,
+			page: 1,
+			filters: previous.filters.map((filter) =>
+				filter.field === 'status' ? { ...filter, value: 'publish' } : filter,
+			),
+		}));
+	};
 
 	const handeViewChange = (updates: Partial<DataViewConfig>) => {
 		setView((prev) => {
@@ -87,9 +100,18 @@ const EventsList = () => {
 			views={[{ id: 'calender', label: __('Calendar', 'ctx-events') }]}
 		>
 			<PostTable.Header />
+			<ButtonGroup className="ctx-events-author-scope" aria-label={__('Event author', 'ctx-events')}>
+				<Button variant={effectiveAuthorScope === 'mine' ? 'primary' : 'secondary'} onClick={() => selectAuthorScope('mine')}>
+					{__('My events', 'ctx-events')}
+				</Button>
+				<Button variant={effectiveAuthorScope === 'all' ? 'primary' : 'secondary'} onClick={() => selectAuthorScope('all')}>
+					{__('All events', 'ctx-events')}
+				</Button>
+			</ButtonGroup>
 
 			{view.type === 'calender' ? (
 				<EventCalendarView
+					authorScope={authorScope}
 					filters={view.filters}
 					scope={getActiveScope(view.filters)}
 				/>

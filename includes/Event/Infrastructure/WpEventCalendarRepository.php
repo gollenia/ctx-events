@@ -64,6 +64,7 @@ final class WpEventCalendarRepository implements EventCalendarRepository
 					static fn (string $status): EventStatus => EventStatus::from($status),
 					$criteria->statuses->toArray(),
 				)),
+			authorId: $criteria->authorId,
 		));
 
 		return $occurrences->toArray();

@@ -15,7 +15,6 @@ final class FakeBookingOptions implements BookingOptions
         private string $expirationSyncMode = 'wp_cron',
         private string $externalExpirationSyncToken = 'test-cron-token',
         private ?Email $adminNotificationEmail = null,
-        private bool $attachIcalToBookingEmail = false,
         private string $consentMessage = 'Test consent message',
     ) {
     }
@@ -60,11 +59,6 @@ final class FakeBookingOptions implements BookingOptions
     public function adminNotificationEmail(): ?Email
     {
         return $this->adminNotificationEmail;
-    }
-
-    public function attachIcalToBookingEmail(): bool
-    {
-        return $this->attachIcalToBookingEmail;
     }
 
     public function donationAdvertisement(): ?string

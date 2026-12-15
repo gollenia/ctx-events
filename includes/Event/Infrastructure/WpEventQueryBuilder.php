@@ -22,6 +22,7 @@ final class WpEventQueryBuilder extends WpQueryBuilder
     {
         $builder = new self()
             ->withPostType(EventPost::POST_TYPE)
+			->addArg('perm', 'readable')
 			->withStatus($criteria->statuses ?? StatusList::public())
             ->withTaxonomy(EventTaxonomy::CATEGORIES, $criteria->categories)
             ->withDateOverlap($criteria->startDate, $criteria->endDate)
@@ -36,6 +37,10 @@ final class WpEventQueryBuilder extends WpQueryBuilder
             $builder = $builder->withMetaEquals(EventMeta::LOCATION_ID, (string) $criteria->locationId);
         }
 
+        if ($criteria->authorId !== null) {
+            $builder = $builder->addArg('author', $criteria->authorId->toInt());
+        }
+
         if ($criteria->personId !== null) {
             $builder = $builder->withMetaEquals(EventMeta::PERSON_ID, (string) $criteria->personId);
         }
@@ -47,10 +52,15 @@ final class WpEventQueryBuilder extends WpQueryBuilder
     {
         $builder = new self()
             ->withPostType(EventPost::POST_TYPE)
+			->addArg('perm', 'readable')
             ->withPagination($criteria->page, $criteria->perPage)
             ->withStatus($criteria->status ?? StatusList::public())
             ->withTaxonomy(EventTaxonomy::CATEGORIES, $criteria->filters->categories)
             ->withTaxonomy(EventTaxonomy::TAGS, $criteria->filters->tags);
+
+        if ($criteria->authorId !== null) {
+            $builder = $builder->addArg('author', $criteria->authorId->toInt());
+        }
 
         if ($criteria->filters->locationId !== null) {
             $builder = $builder->withMetaEquals(EventMeta::LOCATION_ID, (string) $criteria->filters->locationId);
@@ -115,6 +125,7 @@ final class WpEventQueryBuilder extends WpQueryBuilder
         };
     }
 
+    /** @return list<array<string, mixed>> */
     private static function dateScopeToMetaQuery(TimeScope $scope): array
     {
         $now = new \DateTimeImmutable('now', wp_timezone());
@@ -123,6 +134,7 @@ final class WpEventQueryBuilder extends WpQueryBuilder
         $field = get_option(WpEventOptions::EVENT_ONGOING_IS_PAST) ? EventMeta::EVENT_END : EventMeta::EVENT_START;
 
         return match ($scope) {
+            $scope::ALL => [],
             $scope::PAST    => [['key' => $field, 'value' => $dateTime, 'compare' => '<', 'type' => 'DATETIME']],
             $scope::FUTURE  => [
 				['key' => $field, 'value' => $dateTime, 'compare' => '>', 'type' => 'DATETIME']
@@ -215,7 +227,6 @@ final class WpEventQueryBuilder extends WpQueryBuilder
 					'type' => 'DATE'
 				],
 			],
-            default    => [['key' => $field, 'value' => $dateTime, 'compare' => '>', 'type' => 'DATETIME']]
 
         };
     }

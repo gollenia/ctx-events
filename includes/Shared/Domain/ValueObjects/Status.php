@@ -8,6 +8,8 @@ enum Status: string
     case Published = 'publish';
     case Future = 'future';
     case Draft = 'draft';
+    case Pending = 'pending';
+    case Cancelled = 'cancelled';
     case Private = 'private';
     case Trash = 'trash';
 

@@ -113,8 +113,8 @@ final class AdminMenu implements AdminServiceInterface
         add_submenu_page(
             self::MENU_SLUG,
             __('Bookings', 'ctx-events'),
-            $this->withCounter(__('Bookings', 'ctx-events'), $pendingBookings),
-            'manage_options',
+            current_user_can('manage_options') ? $this->withCounter(__('Bookings', 'ctx-events'), $pendingBookings) : __('Bookings', 'ctx-events'),
+            'edit_published_posts',
             'contexis_events_bookings',
             fn() => print('<div id="ctx-bookings-admin"></div>')
         );
@@ -192,7 +192,7 @@ final class AdminMenu implements AdminServiceInterface
         return sprintf(
             '%s <span class="menu-counter awaiting-mod count-%s"><span class="count">%s</span></span>',
             esc_html($label),
-            esc_html($count),
+            esc_html((string) $count),
             esc_html($countLabel)
         );
     }

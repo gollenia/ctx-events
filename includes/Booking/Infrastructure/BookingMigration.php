@@ -7,7 +7,7 @@ use Contexis\Events\Shared\Infrastructure\Contracts\Migration;
 
 final class BookingMigration implements Migration
 {
-    private const TABLE_NAME = 'ctx_event_bookings';
+    public const TABLE_NAME = 'ctx_event_bookings';
 
 	public const ID = 'id';
 	public const UUID = 'uuid';

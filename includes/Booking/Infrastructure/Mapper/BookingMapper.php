@@ -29,6 +29,7 @@ final class BookingMapper implements DatabaseMapper
 	public static function map(array $data): Booking
 	{
 		$registration = self::getRegistrationData($data);
+		$priceSummary = is_string($data['price_summary'] ?? null) ? json_decode($data['price_summary'], true) : null;
 
 		$rawNotes = is_string($data['notes'] ?? null)
 			? json_decode($data['notes'], true)
@@ -49,14 +50,14 @@ final class BookingMapper implements DatabaseMapper
 			reference: BookingReference::fromString($data['uuid']),
 			email: $registration->requireEmail(),
 			name: $registration->requirePersonName(),
-			priceSummary: $data['price_summary'] ? PriceSummary::fromArray(json_decode($data['price_summary'], true)) : null,
+			priceSummary: $priceSummary ? PriceSummary::fromArray($priceSummary) : null,
 			bookingTime: \DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $data['date'])
 				?: new \DateTimeImmutable($data['date']),
 			status: BookingStatus::from((int) $data['status']),
 			registration: $registration,
 			attendees: isset($data['attendees']) ? AttendeeCollection::from(...$data['attendees']) : AttendeeCollection::empty(),
 			gateway: $data['gateway'] ?? null,
-			coupon: null,
+			coupon: CouponSnapshotMapper::fromValue(is_array($priceSummary) ? ($priceSummary['couponSnapshot'] ?? null) : null),
 			transactions: isset($data['transactions']) ? TransactionCollection::from(...$data['transactions']) : TransactionCollection::empty(),
 			eventId: EventId::from((int) $data['event_id']),
 			id: BookingId::from((int) $data['id']),

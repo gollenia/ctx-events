@@ -59,6 +59,7 @@ final class FakeEventFactory
             createdAt: $createdAt,
             eventViewConfig: new EventViewConfig(),
             authorId: $authorId,
+            autoApproveFreeBookings: (bool) ($metadata[EventMeta::AUTO_APPROVE_FREE_BOOKINGS] ?? false),
             description: fake()->paragraph(),
             audience: fake()->word(),
             locationId: LocationId::from((int) $metadata[EventMeta::LOCATION_ID]),

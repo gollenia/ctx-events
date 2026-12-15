@@ -45,6 +45,7 @@ function makeTriggeredEmailProcessor(
     ?FakePersonRepository $personRepository = null,
     ?FakeEventMailSettingsProvider $eventMailSettingsProvider = null,
     ?\Contexis\Events\Communication\Application\Contracts\EmailBodyRenderer $bodyRenderer = null,
+    ?\Contexis\Events\Communication\Application\Contracts\EmailOptions $emailOptions = null,
 ): SendBookingEmails {
     $personRepository ??= new FakePersonRepository();
 
@@ -61,8 +62,7 @@ function makeTriggeredEmailProcessor(
         $overrideStore ?? new FakeEmailTemplateOverrideStore(),
         $eventOverrideStore ?? new FakeEventMailTemplateOverrideStore(),
         $eventMailSettingsProvider ?? new FakeEventMailSettingsProvider(),
-        new IcalEventCalendarExporter(),
-        $bookingOptions ?? new FakeBookingOptions(),
+        new \Contexis\Events\Communication\Application\Services\EventCalendarAttachment(new IcalEventCalendarExporter()),
         $bodyRenderer ?? new TiptapEmailBodyRenderer(
             new TiptapDocumentRenderer(),
             new EmailTemplateTokenReplacer(),
@@ -73,7 +73,8 @@ function makeTriggeredEmailProcessor(
             $personRepository,
             $bookingOptions ?? new FakeBookingOptions(),
         ),
-        $emailSender
+        $emailSender,
+        $emailOptions ?? new \Tests\Support\FakeEmailOptions(),
     );
 }
 
@@ -401,6 +402,7 @@ test('uses the responsible person as Reply-To when enabled for the event', funct
         eventMailSettingsProvider: new FakeEventMailSettingsProvider([
             $event->id->toInt() => new EventMailSettings(responsibleAsReplyTo: true),
         ]),
+        emailOptions: new \Tests\Support\FakeEmailOptions(new Email('general@example.test')),
     );
 
     $processor->trigger(EmailTrigger::BOOKING_PENDING_MANUAL, $bookingId);
@@ -465,6 +467,7 @@ test('event mail overrides take precedence over global template overrides during
         $emailSender,
         overrideStore: $overrideStore,
         eventOverrideStore: $eventOverrideStore,
+        emailOptions: new \Tests\Support\FakeEmailOptions(new Email('general@example.test')),
     );
 
     $result = $processor->trigger(EmailTrigger::BOOKING_PENDING_MANUAL, $bookingId);
@@ -472,7 +475,7 @@ test('event mail overrides take precedence over global template overrides during
     expect($result->deliveries)->toHaveCount(2);
     expect($emailSender->lastEmail?->subject)->toBe('Event-specific subject');
     expect($emailSender->lastEmail?->body)->toBe('Event-specific body');
-    expect($emailSender->lastEmail?->replyTo?->toString())->toBe('event@example.test');
+    expect($emailSender->lastEmail?->replyTo?->toString())->toBe('general@example.test');
 });
 
 test('replaces template tokens in the subject during sending', function () {
@@ -566,66 +569,45 @@ test('notifies the configured admin and customer when a booking is denied or can
     [EmailTrigger::BOOKING_CANCELLED, EmailTemplateKey::ADMIN_BOOKING_CANCELLED, 'cancelled'],
 ]);
 
-test('attaches an ical file to booking emails when the setting is enabled', function () {
-    $event = FakeEventFactory::create(215);
-    $bookingRepository = FakeBookingRepository::empty();
-    $bookingId = $bookingRepository->save(FakeMailBookingFactory::create($event->id));
-    $attendeeRepository = FakeAttendeeRepository::empty();
-    $transactionRepository = FakeTransactionRepository::empty();
-    $emailSender = new FakeEmailSender();
-
-    $processor = makeTriggeredEmailProcessor(
-        $bookingRepository,
-        FakeEventRepository::one($event),
-        $attendeeRepository,
-        $transactionRepository,
-        $emailSender,
-        bookingOptions: new FakeBookingOptions(attachIcalToBookingEmail: true),
-    );
-
-    $result = $processor->trigger(EmailTrigger::BOOKING_PENDING_MANUAL, $bookingId);
-
-    expect($result->deliveries)->toHaveCount(2);
-    expect($emailSender->lastEmail)->not->toBeNull();
-    expect($emailSender->lastEmail?->attachments)->toHaveCount(1);
-    expect($emailSender->lastEmail?->attachments[0]->filename)->toEndWith('.ics');
-    expect($emailSender->lastEmail?->attachments[0]->mimeType)->toBe('text/calendar; charset=UTF-8');
-    expect($emailSender->lastEmail?->attachments[0]->content)->toContain('BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'SUMMARY:');
-});
-
-test('resolves calendar attachments per email and event with inherited defaults', function (bool $default, ?bool $global, ?bool $eventValue, bool $expected) {
+test('calendar attachment follows confirmation, customer target and actual booking status despite legacy settings', function (EmailTrigger $trigger, \Contexis\Events\Booking\Domain\ValueObjects\BookingStatus $status, bool $expected): void {
     $event = FakeEventFactory::create(215);
     $bookings = FakeBookingRepository::empty();
-    $bookingId = $bookings->save(FakeMailBookingFactory::create($event->id));
+    $bookingId = $bookings->save(FakeMailBookingFactory::create($event->id)->withBookingStatus($status));
     $sender = new FakeEmailSender();
-    $key = \Contexis\Events\Communication\Domain\Enums\EmailTemplateKey::BOOKING_PENDING_MANUAL->value;
-    $globalOverrides = $global === null ? [] : [$key => ['attachIcal' => $global]];
-    $globalOverrides[\Contexis\Events\Communication\Domain\Enums\EmailTemplateKey::ADMIN_BOOKING_PENDING_MANUAL->value] = [
-        'recipientConfig' => ['sendToBookingAdmin' => true, 'sendToWpAdmin' => false],
-    ];
-    $eventOverrides = [$event->id->toInt() => [$key => ['attachIcal' => $eventValue]]];
+    $overrides = [];
+    foreach ((new DefaultEmailTemplatePresetProvider())->all()->findByTrigger($trigger) as $preset) {
+        $overrides[$preset->key->value] = [
+            'attachIcal' => !$expected,
+            'recipientConfig' => ['sendToBookingAdmin' => true, 'sendToWpAdmin' => false],
+        ];
+    }
     $processor = makeTriggeredEmailProcessor(
         $bookings, FakeEventRepository::one($event), FakeAttendeeRepository::empty(),
         FakeTransactionRepository::empty(), $sender,
-        overrideStore: new FakeEmailTemplateOverrideStore($globalOverrides),
-        bookingOptions: new FakeBookingOptions(adminNotificationEmail: new Email('admin@example.test'), attachIcalToBookingEmail: $default),
-        eventOverrideStore: new FakeEventMailTemplateOverrideStore($eventOverrides),
+        overrideStore: new FakeEmailTemplateOverrideStore($overrides),
+        bookingOptions: new FakeBookingOptions(adminNotificationEmail: new Email('admin@example.test')),
+        eventOverrideStore: new FakeEventMailTemplateOverrideStore([$event->id->toInt() => $overrides]),
     );
-
-    $processor->trigger(EmailTrigger::BOOKING_PENDING_MANUAL, $bookingId);
+    $processor->trigger($trigger, $bookingId);
     $customer = array_values(array_filter($sender->sentEmails, static fn ($mail): bool => $mail->to->toString() === 'booking@example.test'));
-    expect($customer)->toHaveCount(1)
-        ->and($customer[0]->attachments)->toHaveCount($expected ? 1 : 0);
-    $other = array_values(array_filter($sender->sentEmails, static fn ($mail): bool => $mail->to->toString() !== 'booking@example.test'));
-    expect($other)->toHaveCount(1)
-        ->and($other[0]->attachments)->toHaveCount($default ? 1 : 0);
+    expect($customer)->toHaveCount(1)->and($customer[0]->attachments)->toHaveCount($expected ? 1 : 0);
+    foreach ($sender->sentEmails as $mail) {
+        if ($mail->to->toString() !== 'booking@example.test') {
+            expect($mail->attachments)->toBeEmpty();
+        }
+    }
+    if ($expected) {
+        expect($customer[0]->attachments[0]->filename)->toEndWith('.ics')
+            ->and($customer[0]->attachments[0]->content)->toContain('BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'SUMMARY:');
+    }
 })->with([
-    [true, null, null, true],
-    [false, null, null, false],
-    [false, true, null, true],
-    [true, false, null, false],
-    [false, false, true, true],
-    [true, true, false, false],
+    [EmailTrigger::BOOKING_CONFIRMED_MANUAL, \Contexis\Events\Booking\Domain\ValueObjects\BookingStatus::APPROVED, true],
+    [EmailTrigger::BOOKING_CONFIRMED_ONLINE, \Contexis\Events\Booking\Domain\ValueObjects\BookingStatus::APPROVED, true],
+    [EmailTrigger::BOOKING_CONFIRMED_MANUAL, \Contexis\Events\Booking\Domain\ValueObjects\BookingStatus::PENDING, false],
+    [EmailTrigger::BOOKING_CONFIRMED_ONLINE, \Contexis\Events\Booking\Domain\ValueObjects\BookingStatus::CANCELED, false],
+    [EmailTrigger::BOOKING_PENDING_MANUAL, \Contexis\Events\Booking\Domain\ValueObjects\BookingStatus::APPROVED, false],
+    [EmailTrigger::BOOKING_PAYMENT_LINK, \Contexis\Events\Booking\Domain\ValueObjects\BookingStatus::APPROVED, false],
+    [EmailTrigger::BOOKING_CANCELLED, \Contexis\Events\Booking\Domain\ValueObjects\BookingStatus::APPROVED, false],
 ]);
 
 test('skips matching templates when booking context cannot be loaded', function () {
@@ -648,4 +630,21 @@ test('skips matching templates when booking context cannot be loaded', function 
     expect($attendeeRepository->lastFindArg)->toBeNull();
     expect($transactionRepository->lastFindArg)->toBeNull();
     expect($result->deliveries)->toHaveCount(2);
+});
+
+test('falls back to the shared reply address when the responsible person has no address', function (): void {
+    $event = FakeEventFactory::create(1220);
+    $bookings = FakeBookingRepository::empty();
+    $bookingId = $bookings->save(FakeMailBookingFactory::create($event->id));
+    $sender = new FakeEmailSender();
+    $processor = makeTriggeredEmailProcessor(
+        $bookings, FakeEventRepository::one($event), FakeAttendeeRepository::empty(),
+        FakeTransactionRepository::empty(), $sender,
+        eventMailSettingsProvider: new FakeEventMailSettingsProvider([
+            $event->id->toInt() => new EventMailSettings(responsibleAsReplyTo: true),
+        ]),
+        emailOptions: new \Tests\Support\FakeEmailOptions(new Email('general@example.test')),
+    );
+    $processor->trigger(EmailTrigger::BOOKING_PENDING_MANUAL, $bookingId);
+    expect($sender->lastEmail?->replyTo?->toString())->toBe('general@example.test');
 });

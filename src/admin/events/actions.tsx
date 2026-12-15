@@ -52,7 +52,7 @@ export const createActions = (
 		id: 'edit_recurrence',
 		label: __('Edit', 'ctx-events'),
 		disabled: (event) =>
-			event.type !== 'virtual' ||
+			!event.canEdit || event.type !== 'virtual' ||
 			event.seriesId === null ||
 			event.seriesId === undefined,
 		callback: (items) => {
@@ -66,7 +66,7 @@ export const createActions = (
 		id: 'detach_recurrence',
 		label: __('Detach', 'ctx-events'),
 		disabled: (event) =>
-			event.type !== 'virtual' ||
+			!event.canEdit || event.type !== 'virtual' ||
 			event.seriesId === null ||
 			event.seriesId === undefined,
 		callback: async (items, onActionPerformed) => {
@@ -87,7 +87,7 @@ export const createActions = (
 		label: __('Cancel instance', 'ctx-events'),
 		delete: true,
 		disabled: (event) =>
-			event.type !== 'virtual' ||
+			!event.canEdit || event.type !== 'virtual' ||
 			event.seriesId === null ||
 			event.seriesId === undefined,
 		callback: async (items, onActionPerformed) => {
@@ -116,12 +116,12 @@ export const createActions = (
 			window.location.href = `/wp-admin/admin.php?page=contexis_events_bookings&event_id=${event.id}`;
 		},
 		disabled: (event) =>
-			event.type === 'virtual' || !event.bookingSummary?.isBookable,
+			!event.canManageBookings || event.type === 'virtual',
 	},
 	{
 		id: 'duplicate',
 		label: __('Duplicate', 'ctx-events'),
-		disabled: (event) => event.type === 'virtual' || event.status === 'trash',
+		disabled: (event) => !event.canEdit || event.type === 'virtual' || event.status === 'trash',
 		RenderModal: EventDuplicateModal,
 		modalHeader: __('Duplicate event', 'ctx-events'),
 		callback: async (items, onActionPerformed, options) => {
@@ -142,7 +142,7 @@ export const createActions = (
 		delete: true,
 		RenderModal: EventCancelConfirmModal,
 		modalHeader: __('Cancel event', 'ctx-events'),
-		disabled: (event) => event.type === 'virtual',
+		disabled: (event) => !event.canEdit || event.type === 'virtual',
 		confirmText: (event: Event) =>
 			sprintf(
 				/* translators: %s: event title */

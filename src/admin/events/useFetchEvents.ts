@@ -3,15 +3,19 @@ import type { DataFilterField } from '@events/datatable/Filter';
 import apiFetch from '@wordpress/api-fetch';
 import { useEffect, useMemo, useState } from '@wordpress/element';
 import { fields } from './fields';
+import type { ManagedEvent } from './types';
 
 type EventFilterField = DataFilterField & {
 	id: string;
 };
 
-export const useFetchEvents = (view: DataViewConfig) => {
-	const [events, setEvents] = useState<Event[]>([]);
+export type EventAuthorScope = 'default' | 'mine' | 'all';
+
+export const useFetchEvents = (view: DataViewConfig, authorScope: EventAuthorScope) => {
+	const [events, setEvents] = useState<ManagedEvent[]>([]);
 	const [loading, setLoading] = useState(false);
 	const [statusItems, setStatusItems] = useState<Record<string, number>>({});
+	const [effectiveAuthorScope, setEffectiveAuthorScope] = useState<'mine' | 'all'>('all');
 	const [pagination, setPagination] = useState({
 		totalItems: 0,
 		totalPages: 0,
@@ -44,6 +48,8 @@ export const useFetchEvents = (view: DataViewConfig) => {
 
 	const urlParams = useMemo(() => {
 		const params = new URLSearchParams({
+			context: 'edit',
+			author_scope: authorScope,
 			include: 'location,tags,categories,bookings',
 			page: view.page?.toString(),
 			per_page: view.perPage?.toString(),
@@ -60,13 +66,14 @@ export const useFetchEvents = (view: DataViewConfig) => {
 
 		if (view.search) params.append('search', view.search);
 		return params.toString();
-	}, [view, availableFilters]);
+	}, [view, availableFilters, authorScope]);
 
 	useEffect(() => {
 		const loadData = async () => {
 			setLoading(true);
 			try {
 				const response = (await apiFetch({ path: `/events/v3/events?${urlParams}`, parse: false })) as Response;
+				setEffectiveAuthorScope(response.headers.get('X-CTX-Events-Author-Scope') === 'mine' ? 'mine' : 'all');
 				if (!view.showRecurrences) {
 					setEvents(await response.json());
 				} else {
@@ -74,7 +81,7 @@ export const useFetchEvents = (view: DataViewConfig) => {
 						path: `/events/v3/events?${urlParams}&with_recurrences=true`,
 						parse: false,
 					})) as Response;
-					const [events, occurrences] = await Promise.all([response.json(), recurringResponse.json()]) as [Event[], Event[]];
+					const [events, occurrences] = await Promise.all([response.json(), recurringResponse.json()]) as [ManagedEvent[], ManagedEvent[]];
 					const virtualOccurrences = occurrences.filter((event) => event.type === 'virtual');
 					setEvents([...events, ...virtualOccurrences].sort((left, right) => new Date(left.startDate).getTime() - new Date(right.startDate).getTime()));
 				}
@@ -101,5 +108,5 @@ export const useFetchEvents = (view: DataViewConfig) => {
 	// cancelled event disappears from the current list immediately.
 	}, [urlParams, view.refreshKey]);
 
-	return { events, loading, statusItems, pagination, markDetached, removeOccurrence };
+	return { events, loading, statusItems, pagination, markDetached, removeOccurrence, effectiveAuthorScope };
 };

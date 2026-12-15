@@ -2,6 +2,7 @@ import type { EventMailTemplateOverride } from '@events/emails';
 
 export type BookingMeta = {
 	_booking_enabled?: boolean | number;
+	_booking_auto_approve_free?: boolean;
 	_booking_start?: string;
 	_booking_end?: string;
 	_booking_capacity?: string | number;

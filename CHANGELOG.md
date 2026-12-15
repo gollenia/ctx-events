@@ -2,6 +2,33 @@
 
 All notable changes to this project are documented in this file.
 
+## Unreleased
+
+### Added
+
+- Allow events to automatically approve bookings for free tickets when no payment is outstanding.
+- Send individual email templates as test emails with fictitious booking and event data.
+
+### Changed
+
+- Attach event calendars only to customer booking confirmations after approval.
+- Move email template import, export, and reset actions into their lists.
+- Use a shared reply address from the email settings instead of individual template addresses.
+- Show authors their own events in the administrative overview by default, with a choice to browse all published events.
+- Allow authors to manage bookings for their own events, including exports and booking actions.
+
+### Fixed
+
+- Preserve donations on free-ticket bookings and prevent ticket coupons from reducing donations.
+- Preserve special characters in event-specific email templates and other metadata when duplicating events.
+
+### Security
+
+- Restrict booking data and actions through the REST API to administrators and the respective event author.
+- Protect person contact details from anonymous REST requests while retaining contact links on event pages.
+- Revalidate coupons during booking and count redemptions atomically, preserving the agreed discount on the booking.
+- Prevent untrusted spreadsheet data from being interpreted as formulas or markup in booking and coupon exports.
+
 ## 1.2.2
 
 ### Changed

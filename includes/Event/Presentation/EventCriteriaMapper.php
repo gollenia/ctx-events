@@ -21,10 +21,15 @@ final class EventCriteriaMapper implements CriteriaMapper
 {
     public static function fromRequest(WP_REST_Request $request, UserContext $userContext): EventCriteria
     {
+		$access = EventOverviewAccess::forRequest(
+            $userContext,
+            $request->get_param('context') === 'edit',
+            (string) ($request->get_param('author_scope') ?? 'default'),
+        );
 		return new EventCriteria(
             page: $request->get_param('page') ?? 0,
             perPage: $request->get_param('per_page') ?? -1,
-            status: self::getStatusList($request->get_param('status'), $userContext->isAdmin()),
+            status: $access->statuses($request->get_param('status')),
             orderBy: OrderBy::fromField(
                 $request->get_param('order_by') ?? 'date',
                 self::orderFromRequest($request->get_param('order')),
@@ -40,6 +45,7 @@ final class EventCriteriaMapper implements CriteriaMapper
                 search: $request->get_param('search') ?? null,
             ),
             recurrenceId: self::recurrenceIdFromRequest($request->get_param('recurring_event')),
+            authorId: $access->authorId,
         );
     }
 
@@ -66,16 +72,4 @@ final class EventCriteriaMapper implements CriteriaMapper
         return $id !== false && $id > 0 ? new RecurrenceId($id) : null;
     }
 
-    private static function getStatusList(?array $statusParam, bool $isAdmin): StatusList
-    {
-        if (!$isAdmin) {
-            return \Contexis\Events\Shared\Domain\ValueObjects\StatusList::public();
-        }
-
-        if ($statusParam !== null) {
-            return StatusList::fromStrings($statusParam);
-        }
-
-        return \Contexis\Events\Shared\Domain\ValueObjects\StatusList::defaultAdmin();
-    }
 }

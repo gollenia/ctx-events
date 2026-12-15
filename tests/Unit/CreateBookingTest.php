@@ -21,6 +21,7 @@ use Contexis\Events\Shared\Domain\ValueObjects\Currency;
 use Contexis\Events\Shared\Domain\ValueObjects\Price;
 use Tests\Support\FakeBookingEmailTrigger;
 use Tests\Support\FakeBookingRepository;
+use Tests\Support\FakeBookingWriter;
 use Tests\Support\FakeBookingReferenceSettingsProvider;
 use Tests\Support\FakeCurrentActorProvider;
 use Tests\Support\FakeEventFactory;
@@ -50,6 +51,7 @@ function makeCreateBookingUseCase(
     ?FakeBookingEmailTrigger $bookingEmailTrigger = null,
     ?FakeBookingReferenceSettingsProvider $bookingReferenceSettingsProvider = null,
     ?\Contexis\Events\Form\Domain\FormRepository $formRepository = null,
+    ?CouponRepository $testCouponRepository = null,
 ): CreateBooking {
     $sessionHashResolver = Mockery::mock(SessionHashResolver::class);
     $sessionHashResolver->allows('resolve')->andReturn($sessionHash);
@@ -62,8 +64,10 @@ function makeCreateBookingUseCase(
     $transactionRepository->allows('save');
     $transactionRepository->allows('deleteByBookingId');
 
-    $couponRepository = Mockery::mock(CouponRepository::class);
-    $couponRepository->allows('findByCode')->andReturn(null);
+    $couponRepository = $testCouponRepository ?? Mockery::mock(CouponRepository::class);
+    if ($testCouponRepository === null) {
+        $couponRepository->allows('findByCode')->andReturn(null);
+    }
 
     $clock = Mockery::mock(Clock::class);
     $clock->allows('now')->andReturn(bookingTestNow());
@@ -79,11 +83,11 @@ function makeCreateBookingUseCase(
 
     return new CreateBooking(
         bookingRepository: $bookingRepository,
-        attendeeRepository: $attendeeRepository,
         eventRepository: $eventRepository,
         gatewayRepository: $gatewayRepository ?? FakeGatewayRepository::withActiveGateway(),
         transactionRepository: $transactionRepository,
         referenceGenerator: new FakeReferenceGenerator(),
+        bookingWriter: new FakeBookingWriter($bookingRepository, $attendeeRepository),
         bookingReferenceSettingsProvider: $bookingReferenceSettingsProvider ?? new FakeBookingReferenceSettingsProvider(),
         attendeeFactory: new AttendeeFactory(),
         clock: $clock,
@@ -92,6 +96,7 @@ function makeCreateBookingUseCase(
         checkTicketAvailibility: new CheckTicketAvailibility(),
         calculateBookingPrice: new CalculateBookingPrice(),
         couponRepository: $couponRepository,
+        couponEligibility: new \Contexis\Events\Payment\Domain\CouponEligibility(),
         tokenValidator: new BookingTokenValidator($tokenStore, $sessionHashResolver),
         formRepository: $formRepository,
     );
@@ -839,3 +844,168 @@ test('uses booking reference prefix and suffix from settings provider', function
     expect($response->reference->toString())->toStartWith('TEEN-')
         ->and($response->reference->toString())->toEndWith('-AT');
 });
+
+function testBookingCoupon(
+    bool $global = true,
+    ?DateTimeImmutable $starts = null,
+    ?DateTimeImmutable $ends = null,
+    ?int $limit = null,
+    ?int $used = null,
+    \Contexis\Events\Shared\Domain\ValueObjects\Status $status = \Contexis\Events\Shared\Domain\ValueObjects\Status::Published,
+): \Contexis\Events\Payment\Domain\Coupon {
+    return new \Contexis\Events\Payment\Domain\Coupon(
+        id: new \Contexis\Events\Payment\Domain\CouponId(44),
+        status: $status,
+        code: new \Contexis\Events\Payment\Domain\CouponCode('TESTCODE'),
+        name: 'Test',
+        discountType: \Contexis\Events\Payment\Domain\DiscountType::PERCENTAGE,
+        value: 100,
+        validFrom: $starts,
+        expiresAt: $ends,
+        usageLimit: $limit,
+        usageCount: $used,
+        description: null,
+        isGlobal: $global,
+    );
+}
+
+function eventWithCouponSettings(int $id, bool $enabled, array $allowedIds): \Contexis\Events\Event\Domain\Event
+{
+    $event = FakeEventFactory::create($id);
+    return $event->withBookings(
+        bookingPolicy: $event->bookingPolicy,
+        tickets: $event->tickets,
+        currency: $event->currency,
+        forms: $event->forms,
+        eventCoupons: new \Contexis\Events\Event\Domain\ValueObjects\EventCoupons($enabled, $allowedIds),
+        overallCapacity: $event->overallCapacity,
+        donationEnabled: $event->donationEnabled,
+    );
+}
+
+test('booking and preflight reject the same invalid coupons', function (?\Contexis\Events\Payment\Domain\Coupon $coupon, bool $enabled, array $allowedIds) {
+    $event = eventWithCouponSettings(1001, $enabled, $allowedIds);
+    $bookings = FakeBookingRepository::empty();
+    $repository = Mockery::mock(CouponRepository::class);
+    $repository->allows('findByCode')->with('TESTCODE')->andReturn($coupon);
+    $events = FakeEventRepository::one($event);
+    $useCase = makeCreateBookingUseCase($events, $bookings, FakeTokenStore::withToken(tokenFor($event->id->toInt())), testCouponRepository: $repository);
+    $request = new CreateBookingRequest(
+        eventId: $event->id,
+        registration: registrationPayload(),
+        attendees: attendeePayload($event->tickets->getTicketIds()[0]),
+        gateway: 'fake',
+        token: 'valid-token',
+        couponCode: 'TESTCODE',
+    );
+    $clock = Mockery::mock(Clock::class);
+    $clock->allows('now')->andReturn(bookingTestNow());
+    $preflight = new \Contexis\Events\Payment\Application\UseCases\ValidateCoupon($repository, $events, $clock, new \Contexis\Events\Payment\Domain\CouponEligibility());
+
+    expect(fn () => $preflight->execute('TESTCODE', $event->id, 1500, 'EUR'))->toThrow(DomainException::class)
+        ->and(fn () => $useCase->execute($request))->toThrow(DomainException::class)
+        ->and($bookings->findByEventId($event->id)->count())->toBe(0);
+})->with([
+    'unknown code' => [null, true, []],
+    'event does not accept coupons' => [testBookingCoupon(), false, []],
+    'coupon not assigned to event' => [testBookingCoupon(global: false), true, []],
+    'expired coupon' => [testBookingCoupon(ends: new DateTimeImmutable('2026-03-09')), true, []],
+    'not started coupon' => [testBookingCoupon(starts: new DateTimeImmutable('2026-03-11')), true, []],
+    'exhausted coupon' => [testBookingCoupon(limit: 3, used: 3), true, []],
+    'inactive coupon' => [testBookingCoupon(status: \Contexis\Events\Shared\Domain\ValueObjects\Status::Draft), true, []],
+]);
+
+test('booking records a valid global or event-specific coupon', function (bool $global, array $allowedIds) {
+    $event = eventWithCouponSettings(1002, true, $allowedIds);
+    $bookings = FakeBookingRepository::empty();
+    $coupon = testBookingCoupon(global: $global);
+    $repository = Mockery::mock(CouponRepository::class);
+    $repository->allows('findByCode')->with('TESTCODE')->andReturn($coupon);
+    $useCase = makeCreateBookingUseCase(FakeEventRepository::one($event), $bookings, FakeTokenStore::withToken(tokenFor($event->id->toInt())), testCouponRepository: $repository);
+    $result = $useCase->execute(new CreateBookingRequest(
+        eventId: $event->id,
+        registration: registrationPayload(),
+        attendees: attendeePayload($event->tickets->getTicketIds()[0]),
+        gateway: 'fake',
+        token: 'valid-token',
+        couponCode: 'TESTCODE',
+    ));
+    $booking = $bookings->findByReference($result->reference->toString());
+    expect($booking->coupon?->id->toInt())->toBe(44)
+        ->and($booking->priceSummary->finalPrice->toInt())->toBe(0);
+})->with([
+    'global' => [true, []],
+    'assigned' => [false, [44]],
+]);
+
+test('automatic approval requires the event option, free tickets and no outstanding payment', function (
+    bool $enabled, int $ticketPrice, bool $coupon, int $donation, bool $expectedApproval,
+): void {
+    $ticketId = 'auto-approval-ticket';
+    $event = FakeEventFactory::create(1100, [
+        EventMeta::AUTO_APPROVE_FREE_BOOKINGS => $enabled,
+        EventMeta::DONATION_ENABLED => true,
+        EventMeta::TICKETS => [[
+            'ticket_id' => $ticketId, 'ticket_name' => 'Ticket', 'ticket_price' => $ticketPrice,
+            'ticket_spaces' => 20, 'ticket_enabled' => true,
+            'ticket_start' => '2026-03-01 10:00:00', 'ticket_end' => '2026-03-20 10:00:00',
+        ]],
+    ]);
+    $coupons = Mockery::mock(CouponRepository::class);
+    $coupons->allows('findByCode')->andReturn(testBookingCoupon());
+    $gateway = new FakePaymentGateway(
+        id: 'offline',
+        initiatePaymentUsing: static fn (\Contexis\Events\Booking\Domain\Booking $booking): Transaction => Transaction::forBankTransfer(
+            $booking->id, $booking->priceSummary->finalPrice, 'offline',
+        ),
+    );
+    $bookings = FakeBookingRepository::empty();
+    $emails = new FakeBookingEmailTrigger();
+    $useCase = makeCreateBookingUseCase(
+        FakeEventRepository::one($event), $bookings, FakeTokenStore::withToken(tokenFor($event->id->toInt())),
+        gatewayRepository: FakeGatewayRepository::withGateways([$gateway]), bookingEmailTrigger: $emails, testCouponRepository: $coupons,
+    );
+    $result = $useCase->execute(new CreateBookingRequest(
+        eventId: $event->id, registration: registrationPayload(), attendees: attendeePayload($ticketId),
+        gateway: 'offline', token: 'valid-token', couponCode: $coupon ? 'TESTCODE' : null, donationAmount: $donation,
+    ));
+    $booking = $bookings->findByReference($result->reference->toString());
+    expect($booking->status)->toBe($expectedApproval
+        ? \Contexis\Events\Booking\Domain\ValueObjects\BookingStatus::APPROVED
+        : \Contexis\Events\Booking\Domain\ValueObjects\BookingStatus::PENDING)
+        ->and($booking->priceSummary->donationAmount->toInt())->toBe($donation)
+        ->and($emails->calls[0]['trigger'])->toBe($expectedApproval ? EmailTrigger::BOOKING_CONFIRMED_MANUAL : EmailTrigger::BOOKING_PENDING_MANUAL)
+        ->and($emails->calls[1]['trigger'])->toBe(EmailTrigger::RESPONSIBLE_BOOKING_CREATED);
+    if ($expectedApproval) {
+        expect(array_map(static fn ($entry) => $entry->eventType, $booking->logEntries->toArray()))
+            ->toContain(\Contexis\Events\Booking\Domain\Enums\BookingLogEvent::Approved);
+    }
+})->with([
+    'enabled and free' => [true, 0, false, 0, true],
+    'disabled and free' => [false, 0, false, 0, false],
+    'coupon reduces paid ticket to zero' => [true, 1500, true, 0, false],
+    'free ticket with unpaid donation' => [true, 0, false, 500, false],
+    'paid ticket' => [true, 1500, false, 0, false],
+]);
+
+test('a fixed coupon cannot reduce a donation, including with free tickets', function (int $ticketAmount): void {
+    $currency = Currency::fromCode('EUR');
+    $ticketId = \Contexis\Events\Event\Domain\ValueObjects\TicketId::from('test');
+    $attendees = \Contexis\Events\Booking\Domain\AttendeeCollection::from(new \Contexis\Events\Booking\Domain\Attendee(
+        $ticketId, Price::from($ticketAmount, $currency), null,
+    ));
+    $coupon = new \Contexis\Events\Payment\Domain\Coupon(
+        id: new \Contexis\Events\Payment\Domain\CouponId(44),
+        status: \Contexis\Events\Shared\Domain\ValueObjects\Status::Published,
+        code: new \Contexis\Events\Payment\Domain\CouponCode('FIXED'),
+        name: 'Fixed', discountType: \Contexis\Events\Payment\Domain\DiscountType::FIXED,
+        value: 5000, validFrom: null, expiresAt: null, usageLimit: null, usageCount: null,
+        description: null, isGlobal: true,
+    );
+    $summary = (new CalculateBookingPrice())->perform(
+        \Contexis\Events\Event\Domain\TicketCollection::empty(), $coupon, $attendees,
+        Price::from(500, $currency), $currency,
+    );
+    expect($summary->discountAmount->toInt())->toBe($ticketAmount)
+        ->and($summary->finalPrice->toInt())->toBe(500);
+})->with([0, 1000]);

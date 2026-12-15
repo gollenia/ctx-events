@@ -35,6 +35,7 @@ final readonly class ListOccurrences
             filters: $criteria->filters,
             statuses: $this->statuses($criteria),
             recurrenceId: $criteria->recurrenceId,
+            authorId: $criteria->authorId,
         );
         $items = [];
 
@@ -50,6 +51,7 @@ final readonly class ListOccurrences
             isFree: $criteria->isFree,
             bookable: $criteria->bookable,
             filters: $criteria->filters,
+            authorId: $criteria->authorId,
         )) : [];
 
         foreach ($events as $event) {

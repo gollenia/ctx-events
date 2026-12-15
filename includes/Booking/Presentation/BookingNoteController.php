@@ -15,7 +15,13 @@ final class BookingNoteController implements RestController
 
     public function __construct(
         private AddBookingNote $addBookingNote,
+        private BookingAccess $bookingAccess,
     ) {
+    }
+
+    protected function bookingAccess(): BookingAccess
+    {
+        return $this->bookingAccess;
     }
 
     public function register(): void
@@ -23,7 +29,7 @@ final class BookingNoteController implements RestController
         register_rest_route('events/v3', '/bookings/(?P<uuid>[A-Za-z0-9-]{6,64})/notes', [[
             'methods'             => 'POST',
             'callback'            => [$this, 'addNote'],
-            'permission_callback' => [$this, 'checkBookingAdminPermission'],
+            'permission_callback' => [$this, 'checkBookingPermission'],
             'args'                => array_merge($this->getBaseArgs(), [
                 'text' => ['required' => true, 'type' => 'string'],
             ]),

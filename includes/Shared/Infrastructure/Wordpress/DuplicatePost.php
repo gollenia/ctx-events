@@ -118,9 +118,9 @@ abstract class DuplicatePost
 				continue;
 			}
 
-			delete_post_meta($newPostId, $metaKey);
+			delete_post_meta($newPostId, wp_slash($metaKey));
 			foreach ($values as $value) {
-				add_post_meta($newPostId, $metaKey, maybe_unserialize($value));
+				add_post_meta($newPostId, wp_slash($metaKey), wp_slash(maybe_unserialize($value)));
 			}
 		}
 	}

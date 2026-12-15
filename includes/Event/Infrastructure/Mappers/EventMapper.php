@@ -58,6 +58,7 @@ final class EventMapper implements PostMapper
             recurrenceId: RecurrenceId::from($post->getInt(EventMeta::RECURRENCE_ID)),
             recurrenceOccurrenceKey: self::occurrenceKey($post),
             isDetached: $post->getBool(EventMeta::IS_DETACHED, false) ?? false,
+			autoApproveFreeBookings: $post->getBool(EventMeta::AUTO_APPROVE_FREE_BOOKINGS, false) ?? false,
 			isDaily: $post->getBool(EventMeta::EVENT_DAILY, false) ?? false,
             personId: $post->getInt(EventMeta::PERSON_ID)
                 ? PersonId::from($post->getInt(EventMeta::PERSON_ID))

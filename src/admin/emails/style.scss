@@ -8,3 +8,15 @@
 .ctx-email-admin__loading {
 	padding: 32px 0;
 }
+
+@media (min-width: 783px) {
+	.ctx-email-list .row-actions {
+		position: relative;
+		left: -9999px;
+	}
+
+	.ctx-email-list tr:hover .row-actions,
+	.ctx-email-list tr:focus-within .row-actions {
+		left: 0;
+	}
+}

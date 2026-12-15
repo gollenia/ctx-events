@@ -80,3 +80,15 @@
 		max-width: calc(100vw - 2rem);
 	}
 }
+
+@media (min-width: 783px) {
+	.events-booking-mail-settings-list .row-actions {
+		position: relative;
+		left: -9999px;
+	}
+
+	.events-booking-mail-settings-list tr:hover .row-actions,
+	.events-booking-mail-settings-list tr:focus-within .row-actions {
+		left: 0;
+	}
+}

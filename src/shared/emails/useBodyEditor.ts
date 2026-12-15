@@ -1,23 +1,10 @@
 import { useEditor } from '@tiptap/react';
 import { BubbleMenu } from '@tiptap/extension-bubble-menu';
-import { Table } from '@tiptap/extension-table';
-import TableCell from '@tiptap/extension-table-cell';
-import TableHeader from '@tiptap/extension-table-header';
-import TableRow from '@tiptap/extension-table-row';
-import StarterKit from '@tiptap/starter-kit';
 import { useEffect, useMemo, useRef } from '@wordpress/element';
 
 import type { MailTemplate } from '../../types/types';
-import {
-	AttendeeTableNode,
-	ColorBoxNode,
-	MailTokenNode,
-	PaymentInformationNode,
-	RegistrationDataNode,
-	EmailSuggestions,
-	TextColorMark,
-	UnderlineMark,
-} from './extensions';
+import { EmailSuggestions } from './extensions';
+import { emailContentExtensions } from './emailSchema';
 import { parseEmailBodyDocument, serializeTiptapDocument } from './tiptap';
 
 type Props = {
@@ -52,24 +39,7 @@ const useBodyEditor = ({ template, onChange }: Props) => {
 	const editor = useEditor({
 		immediatelyRender: false,
 		extensions: [
-			StarterKit.configure({
-				blockquote: false,
-				codeBlock: false,
-				hardBreak: {},
-				horizontalRule: false,
-				strike: false,
-			}),
-			UnderlineMark,
-			TextColorMark,
-			MailTokenNode,
-			RegistrationDataNode,
-			AttendeeTableNode,
-			PaymentInformationNode,
-			ColorBoxNode,
-			Table.configure({ resizable: true }),
-			TableRow,
-			TableHeader,
-			TableCell,
+			...emailContentExtensions,
 			EmailSuggestions,
 			BubbleMenu.configure({
 				element: bubbleMenuElement,

@@ -5,15 +5,12 @@ export type EmailTemplateEditorProps = {
 	template: MailTemplate;
 	onChange: (template: MailTemplate) => void;
 	onSave: () => void;
-	onReset?: () => void;
 	onClose?: () => void;
 	saving?: boolean;
 	error?: string | null;
-	resetLabel?: string;
 	saveLabel?: string;
 	closeLabel?: string;
 	showEnabledToggle?: boolean;
-	icalDefaultLabel?: string;
 };
 
 export type ThemeColor = {

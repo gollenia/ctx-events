@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Contexis\Events\Person\Presentation;
 
 use Contexis\Events\Person\Application\PersonIncludes;
+use Contexis\Events\Person\Infrastructure\PersonPost;
 use Contexis\Events\Shared\Infrastructure\Wordpress\UserContextFactory;
 use Contexis\Events\Shared\Presentation\Contracts\RestController;
 
@@ -19,7 +20,7 @@ final class PersonController implements RestController
         register_rest_route('events/v3', '/person/(?P<id>\d+)', array(
             'methods'   => \WP_REST_Server::READABLE,
             'callback'  => [$this, 'getItem'],
-            'permission_callback' => '__return_true',
+            'permission_callback' => [$this, 'checkPersonPermission'],
             'args' => array(
                 'id' => array(
                     'required' => true,
@@ -33,6 +34,14 @@ final class PersonController implements RestController
                 )
             ),
         ));
+    }
+
+    public function checkPersonPermission(\WP_REST_Request $request): bool
+    {
+        $post = get_post((int) $request->get_param('id'));
+        return $post instanceof \WP_Post
+            && $post->post_type === PersonPost::POST_TYPE
+            && current_user_can('edit_post', $post->ID);
     }
 
     public function getItem(\WP_REST_Request $request): \WP_REST_Response

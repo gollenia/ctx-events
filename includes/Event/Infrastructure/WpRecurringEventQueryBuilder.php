@@ -15,6 +15,7 @@ final class WpRecurringEventQueryBuilder extends WpQueryBuilder
     {
         $builder = (new self())
             ->withPostType(RecurringEventPost::POST_TYPE)
+            ->addArg('perm', 'readable')
             ->withTaxonomy(EventTaxonomy::CATEGORIES, $criteria->filters->categories)
             ->withTaxonomy(EventTaxonomy::TAGS, $criteria->filters->tags)
             ->addArg('post_status', array_map(
@@ -26,6 +27,10 @@ final class WpRecurringEventQueryBuilder extends WpQueryBuilder
 
         if ($criteria->recurrenceId !== null) {
             $builder = $builder->addArg('post__in', [$criteria->recurrenceId->toInt()]);
+        }
+
+        if ($criteria->authorId !== null) {
+            $builder = $builder->addArg('author', $criteria->authorId->toInt());
         }
 
         if ($criteria->filters->locationId !== null) {

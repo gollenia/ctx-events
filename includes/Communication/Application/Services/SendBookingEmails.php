@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Contexis\Events\Communication\Application\Services;
 
 use Contexis\Events\Booking\Domain\ValueObjects\BookingId;
-use Contexis\Events\Booking\Application\Contracts\BookingOptions;
 use Contexis\Events\Communication\Application\Contracts\BookingEmailTrigger;
 use Contexis\Events\Communication\Application\Contracts\EmailBodyRenderer;
 use Contexis\Events\Communication\Application\Contracts\EmailSender;
+use Contexis\Events\Communication\Application\Contracts\EmailOptions;
 use Contexis\Events\Communication\Application\Contracts\EventMailTemplateOverrideStore;
 use Contexis\Events\Communication\Application\Contracts\EventMailSettingsProvider;
 use Contexis\Events\Communication\Application\Contracts\EmailTemplateOverrideStore;
@@ -25,8 +25,7 @@ use Contexis\Events\Communication\Domain\ValueObjects\EmailAttachment;
 use Contexis\Events\Communication\Domain\ValueObjects\AdminEmailRecipientConfig;
 use Contexis\Events\Communication\Domain\ValueObjects\EventMailSettings;
 use Contexis\Events\Communication\Domain\ValueObjects\ResolvedEmail;
-use Contexis\Events\Communication\Infrastructure\EmailTemplateTokenReplacer;
-use Contexis\Events\Event\Application\Contracts\EventCalendarExporter;
+use Contexis\Events\Communication\Application\Contracts\EmailTokenReplacer;
 use Contexis\Events\Shared\Domain\ValueObjects\Email;
 
 final readonly class SendBookingEmails implements BookingEmailTrigger
@@ -37,12 +36,12 @@ final readonly class SendBookingEmails implements BookingEmailTrigger
         private EmailTemplateOverrideStore $overrideStore,
         private EventMailTemplateOverrideStore $eventOverrideStore,
         private EventMailSettingsProvider $eventMailSettingsProvider,
-        private EventCalendarExporter $eventCalendarExporter,
-        private BookingOptions $bookingOptions,
+        private EventCalendarAttachment $calendarAttachment,
         private EmailBodyRenderer $emailBodyRenderer,
-        private EmailTemplateTokenReplacer $tokenReplacer,
+        private EmailTokenReplacer $tokenReplacer,
         private ResolveEmailRecipient $resolveEmailRecipient,
         private EmailSender $emailSender,
+        private EmailOptions $emailOptions,
     ) {
     }
 
@@ -126,10 +125,7 @@ final readonly class SendBookingEmails implements BookingEmailTrigger
             return $this->skippedResult($result, $preset, $definition, 'recipient_not_resolved');
         }
 
-        $globalOverride = $this->overrideStore->emailTemplateOverrides()[$preset->key->value] ?? null;
-        $globalDefault = $this->overrideBool(is_array($globalOverride) ? $globalOverride : null, 'attachIcal', $this->bookingOptions->attachIcalToBookingEmail());
-        $attachIcal = $this->overrideBool($eventOverride, 'attachIcal', $globalDefault);
-        $attachments = $this->attachmentsFor($context->event, $attachIcal);
+        $attachments = $this->calendarAttachment->forEmail($definition, $context->booking->status, $context->event);
 
         foreach ($recipients as $recipient) {
             $result = $this->deliverToRecipient(
@@ -196,7 +192,7 @@ final readonly class SendBookingEmails implements BookingEmailTrigger
             to: $recipient,
             subject: $this->tokenReplacer->replace($definition->subject ?? '', $context),
             body: $renderedBody->content,
-            replyTo: $this->resolveReplyTo($definition, $context, $eventMailSettings),
+            replyTo: $this->resolveReplyTo($context, $eventMailSettings),
             isHtml: $renderedBody->isHtml,
             attachments: $attachments,
             inlineAttachments: $renderedBody->inlineAttachments,
@@ -221,16 +217,15 @@ final readonly class SendBookingEmails implements BookingEmailTrigger
     }
 
     private function resolveReplyTo(
-        EmailDefinition $definition,
         \Contexis\Events\Communication\Application\DTOs\TriggeredEmailContext $context,
         EventMailSettings $eventMailSettings,
     ): ?Email {
         if (!$eventMailSettings->responsibleAsReplyTo) {
-            return $definition->replyTo;
+            return $this->emailOptions->replyTo();
         }
 
         return $this->resolveEmailRecipient->getResponsiblePersonEmail($context->event)
-            ?? $definition->replyTo;
+            ?? $this->emailOptions->replyTo();
     }
 
     private function failedResult(
@@ -279,26 +274,6 @@ final readonly class SendBookingEmails implements BookingEmailTrigger
                 replyTo: Email::tryFrom($this->overrideString($override, 'replyTo', $definition->replyTo?->toString())),
             ),
             $recipientConfig,
-        ];
-    }
-
-    /**
-     * @return list<EmailAttachment>
-     */
-    private function attachmentsFor(\Contexis\Events\Event\Domain\Event $event, bool $enabled): array
-    {
-        if (!$enabled) {
-            return [];
-        }
-
-        $calendarFile = $this->eventCalendarExporter->export($event);
-
-        return [
-            new EmailAttachment(
-                filename: $calendarFile->filename,
-                mimeType: $calendarFile->mimeType,
-                content: $calendarFile->content,
-            ),
         ];
     }
 

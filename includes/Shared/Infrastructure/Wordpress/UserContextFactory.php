@@ -14,6 +14,6 @@ final class UserContextFactory
         $canEdit = current_user_can('edit_posts');
         $canManageOptions = current_user_can('manage_options');
 
-        return new UserContext($userId, $canView, $canEdit, $canManageOptions);
+        return new UserContext($userId, $canView, $canEdit, $canManageOptions, current_user_can('edit_others_posts'), current_user_can('read_private_posts'));
     }
 }

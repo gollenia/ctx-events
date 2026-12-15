@@ -5,17 +5,21 @@ namespace Contexis\Events\Event\Presentation\Resources;
 use Contexis\Events\Event\Application\DTOs\EventResponse;
 use Contexis\Events\Location\Presentation\Resources\LocationResource;
 use Contexis\Events\Media\Presentation\Resources\ImageResource;
-use Contexis\Events\Person\Presentation\PersonResource;
+use Contexis\Events\Person\Presentation\PersonSummaryResource;
 use Contexis\Events\Shared\Presentation\Contracts\Resource;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 #[TypeScript(name: 'EventIncludes')] 
 final class EventIncludeResource implements Resource
 {
+	/**
+	 * @param array<mixed>|null $categories
+	 * @param array<mixed>|null $tags
+	 */
 	public function __construct(
 		public ?ImageResource $image,
 		public ?LocationResource $location,
-		public ?PersonResource $person,
+		public ?PersonSummaryResource $person,
 		public ?array $categories,
 		public ?array $tags,
 	) {
@@ -34,7 +38,7 @@ final class EventIncludeResource implements Resource
         }
 
         if ($eventResponse->personDto) {
-            $includes['person'] = new PersonResource($eventResponse->personDto);
+            $includes['person'] = new PersonSummaryResource($eventResponse->personDto);
         }
 
         if ($eventResponse->categories) {

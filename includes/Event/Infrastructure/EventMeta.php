@@ -23,6 +23,7 @@ class EventMeta extends MetaData
     public const BOOKING_START     = '_booking_start';
     public const BOOKING_END       = '_booking_end';
     public const BOOKING_ENABLED   = '_booking_enabled';
+    public const AUTO_APPROVE_FREE_BOOKINGS = '_booking_auto_approve_free';
     public const BOOKING_CAPACITY  = '_booking_capacity';
 	public const ALLOW_COUPONS    = '_booking_allow_coupons';
 	public const BOOKING_CURRENCY  = '_booking_currency';
@@ -105,6 +106,7 @@ class EventMeta extends MetaData
         self::BOOKING_START    => ['type' => 'string'],
         self::BOOKING_END      => ['type' => 'string'],
         self::BOOKING_ENABLED  => ['type' => 'boolean'],
+        self::AUTO_APPROVE_FREE_BOOKINGS => ['type' => 'boolean', 'default' => false],
         self::BOOKING_CAPACITY => ['type' => 'integer'],
 		self::COUPONS_ENABLED => ['type' => 'boolean', 'default' => true],
 		self::VIEW_CONFIG => [

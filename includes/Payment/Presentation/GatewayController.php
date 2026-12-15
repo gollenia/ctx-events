@@ -37,7 +37,7 @@ final class GatewayController implements RestController
 		register_rest_route('events/v3', '/gateways', [
             'methods'             => \WP_REST_Server::READABLE,
             'callback'            => [$this, 'listGateways'],
-            'permission_callback' => [$this, 'checkGatewayPermission'],
+            'permission_callback' => [$this, 'checkGatewayListPermission'],
         ]);
 
 		register_rest_route('events/v3', '/gateways/(?P<slug>\w+)', [
@@ -111,5 +111,10 @@ final class GatewayController implements RestController
 	public function checkGatewayPermission(): bool
 	{
 		return current_user_can('manage_options');
+	}
+
+	public function checkGatewayListPermission(): bool
+	{
+		return current_user_can('manage_options') || (current_user_can('edit_posts') && current_user_can('edit_published_posts'));
 	}
 }

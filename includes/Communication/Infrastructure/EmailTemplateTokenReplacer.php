@@ -7,7 +7,7 @@ namespace Contexis\Events\Communication\Infrastructure;
 use Contexis\Events\Communication\Application\DTOs\TriggeredEmailContext;
 use Contexis\Events\Shared\Domain\ValueObjects\Price;
 
-final class EmailTemplateTokenReplacer
+final class EmailTemplateTokenReplacer implements \Contexis\Events\Communication\Application\Contracts\EmailTokenReplacer
 {
     public function replace(string $content, TriggeredEmailContext $context): string
     {

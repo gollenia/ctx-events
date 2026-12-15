@@ -26,9 +26,16 @@ final class ListEvents
 		$events = $this->eventRepository->search($criteria);
 		$eventListDto = $this->eventResponseAssembler->mapEventCollection($events, $includes, $context)->withPagination($events->pagination());
 
-		$statusCounts = $this->eventStatusRepository->getCountsByStatus();
-		if (!$context->isAdmin()) {
+		$statusCounts = $criteria->authorId === null
+            ? $this->eventStatusRepository->getCountsByStatus()
+            : $this->eventStatusRepository->getCountsByStatus($criteria->authorId);
+		$ownCounts = $criteria->authorId !== null && $criteria->authorId->toInt() === $context->userId() && $context->canEdit();
+		if (!$context->isAdmin() && !$context->canEditOthers() && !$ownCounts) {
 			$statusCounts = new EventStatusCounts(publish: $statusCounts->publish);
+		} elseif (!$context->isAdmin() && !$ownCounts && !$context->canReadPrivate()) {
+			$counts = $statusCounts->toArray();
+			$counts['private'] = 0;
+			$statusCounts = EventStatusCounts::fromArray($counts);
 		}
 
 		return $eventListDto->withStatusCounts($statusCounts);

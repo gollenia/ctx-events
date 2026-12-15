@@ -9,6 +9,7 @@ import type {
 import type { Event, TimeScope } from '../../types/types';
 import { BookingGraph } from './BookingGraph';
 import { bookingDenyReason } from './bookingDenyReason';
+import type { ManagedEvent } from './types';
 
 const scopeElements: DataFilterElement<TimeScope>[] = [
 	{ value: 'future', label: __('Future Events', 'ctx-events') },
@@ -29,8 +30,10 @@ export const fields: Array<DataFieldConfig> = [
 		enableHiding: false,
 		className: 'column-title column-primary has-row-actions ctx-events-list__title',
 		enableSorting: true,
-		render: (event: Event) => event.type === 'virtual' ? (
+		render: (event: ManagedEvent) => event.type === 'virtual' ? (
 			<strong style={{ color: '#787c82' }}>↻ {event.name || __('(No title)', 'ctx-events')}</strong>
+		) : !event.canEdit ? (
+			<strong>{event.name || __('(No title)', 'ctx-events')}</strong>
 		) : (
 			<>
 				<strong>
@@ -165,8 +168,8 @@ export const fields: Array<DataFieldConfig> = [
 	{
 		id: 'bookings',
 		label: __('Bookings', 'ctx-events'),
-		render: (event: Event) => (
-			event.type === 'virtual' ? <>—</> : <a href={bookingsAdminUrl(Number(event.eventId ?? event.id))}>
+		render: (event: ManagedEvent) => (
+			!event.canManageBookings || event.type === 'virtual' ? <>—</> : <a href={bookingsAdminUrl(Number(event.eventId ?? event.id))}>
 				{__('View Bookings', 'ctx-events')}
 			</a>
 		),

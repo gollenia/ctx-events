@@ -33,6 +33,11 @@ final readonly class PriceSummary
         return $this->finalPrice->isFree();
     }
 
+    public function hasOnlyFreeTicketsAndNoOutstandingAmount(): bool
+    {
+        return $this->bookingPrice->isFree() && $this->finalPrice->isFree();
+    }
+
     public static function fromValues(
         Price $bookingPrice,
         Price $donationAmount,

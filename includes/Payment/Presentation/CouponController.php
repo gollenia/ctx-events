@@ -20,6 +20,7 @@ use Contexis\Events\Shared\Infrastructure\ValueObjects\Order;
 use Contexis\Events\Shared\Infrastructure\ValueObjects\OrderBy;
 use Contexis\Events\Shared\Presentation\Contracts\RestController;
 use Shuchkin\SimpleXLSXGen;
+use Contexis\Events\Shared\Infrastructure\Spreadsheet\SafeSpreadsheetRows;
 
 final class CouponController implements RestController
 {
@@ -171,11 +172,11 @@ final class CouponController implements RestController
             return new \WP_REST_Response(['message' => 'Export contains no sheets.'], 500);
         }
 
-        $xlsx = SimpleXLSXGen::fromArray($firstSheet->rows, $firstSheet->name);
+        $xlsx = SimpleXLSXGen::fromArray(SafeSpreadsheetRows::forXlsx($firstSheet->rows), $firstSheet->name);
         $this->applyExportSheetOptions($xlsx, $firstSheet->rows);
 
         foreach ($sheets as $sheet) {
-            $xlsx->addSheet($sheet->rows, $sheet->name);
+            $xlsx->addSheet(SafeSpreadsheetRows::forXlsx($sheet->rows), $sheet->name);
             $this->applyExportSheetOptions($xlsx, $sheet->rows);
         }
 
@@ -276,7 +277,7 @@ final class CouponController implements RestController
      */
     private function applyExportSheetOptions(SimpleXLSXGen $xlsx, array $rows): void
     {
-        if ($rows === [] || !isset($rows[0]) || !is_array($rows[0]) || count($rows[0]) === 0) {
+        if ($rows === [] || !isset($rows[0]) || count($rows[0]) === 0) {
             return;
         }
 

@@ -10,5 +10,6 @@ export type CalendarEvent = {
 	personName: string | null;
 	recurrenceSeriesId?: number;
 	isDraft: boolean;
+	canEdit: boolean;
 	eventId: number | null;
 };

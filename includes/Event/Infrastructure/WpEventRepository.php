@@ -17,6 +17,9 @@ use Contexis\Events\Event\Infrastructure\Mappers\EventMapper;
 use Contexis\Events\Shared\Application\ValueObjects\Pagination;
 use Contexis\Events\Shared\Infrastructure\Wordpress\InteractsWithStatusCounts;
 use Contexis\Events\Shared\Infrastructure\Wordpress\PostSnapshot;
+use Contexis\Events\Shared\Domain\ValueObjects\AuthorId;
+use Contexis\Events\Shared\Infrastructure\Contracts\Database;
+use Contexis\Events\Shared\Infrastructure\Enums\DatabaseOutput;
 
 class WpEventRepository implements EventRepository, EventStatusRepository, EventCacheRepository
 {
@@ -25,6 +28,7 @@ class WpEventRepository implements EventRepository, EventStatusRepository, Event
     public function __construct(
         private EventMapper $mapper,
 		private readonly EventDuplicatePost $duplicatePost,
+        private readonly Database $database,
     ) {
     }
 
@@ -138,8 +142,24 @@ class WpEventRepository implements EventRepository, EventStatusRepository, Event
 		]);
 	}
 
-	public function getCountsByStatus(): EventStatusCounts
+	public function getCountsByStatus(?AuthorId $authorId = null): EventStatusCounts
 	{
+        if ($authorId !== null) {
+            $table = $this->database->getPrefix() . 'posts';
+            $query = $this->database->prepare(
+                "SELECT post_status, COUNT(*) AS total FROM {$table} WHERE post_type = %s AND post_author = %d GROUP BY post_status",
+                EventPost::POST_TYPE,
+                $authorId->toInt(),
+            );
+            $counts = [];
+            foreach ($this->database->getResults($query, DatabaseOutput::ARRAY_ASSOC) as $row) {
+                if (is_array($row) && is_string($row['post_status'] ?? null)) {
+                    $counts[$row['post_status']] = (int) ($row['total'] ?? 0);
+                }
+            }
+            return EventStatusCounts::fromArray($counts);
+        }
+
         $counts = wp_count_posts(EventPost::POST_TYPE);
         $baseCounts = $this->mapWpCountsToStatusCounts($counts);
 

@@ -129,8 +129,8 @@ final class TiptapDocumentRenderer
 
         foreach ($context->attendees as $attendee) {
             $name = trim(implode(' ', array_filter([
-                $attendee->name?->firstName ?? null,
-                $attendee->name?->lastName ?? null,
+                $attendee->name?->firstName,
+                $attendee->name?->lastName,
             ])));
 
             $rows[] = sprintf(
@@ -166,11 +166,14 @@ final class TiptapDocumentRenderer
     /** @param list<EmailInlineAttachment> $inlineAttachments */
     private function renderPaymentInformation(TriggeredEmailContext $context, EmailTarget $target, array &$inlineAttachments): string
     {
-        if ($this->paymentInformation === null) {
+        if ($this->paymentInformation === null && $context->examplePayment === null) {
             return '';
         }
 
-        $payment = $this->paymentInformation->execute($context->booking, $target);
+        $payment = $context->examplePayment;
+        if ($payment === null) {
+            $payment = $this->paymentInformation->execute($context->booking, $target);
+        }
         if ($payment === null) {
             return '';
         }

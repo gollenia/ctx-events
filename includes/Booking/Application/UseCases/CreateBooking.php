@@ -7,6 +7,7 @@ use Contexis\Events\Booking\Application\DTOs\CreateBookingRequest;
 use Contexis\Events\Booking\Application\DTOs\CreateBookingResponse;
 use Contexis\Events\Booking\Application\Contracts\BookingReferenceSettingsProvider;
 use Contexis\Events\Booking\Application\Contracts\ReferenceGenerator;
+use Contexis\Events\Booking\Application\Contracts\BookingWriter;
 use Contexis\Events\Booking\Application\Services\AttendeeFactory;
 use Contexis\Events\Booking\Application\Services\BookingTokenValidator;
 use Contexis\Events\Communication\Application\BookingEmailWarnings;
@@ -17,9 +18,9 @@ use Contexis\Events\Booking\Domain\Services\CalculateBookingPrice;
 use Contexis\Events\Booking\Domain\Booking;
 use Contexis\Events\Booking\Domain\Enums\BookingLogEvent;
 use Contexis\Events\Booking\Domain\Enums\BookingLogLevel;
-use Contexis\Events\Booking\Domain\AttendeeRepository;
 use Contexis\Events\Booking\Domain\BookingRepository;
 use Contexis\Events\Booking\Domain\ValueObjects\LogEntry;
+use Contexis\Events\Booking\Domain\ValueObjects\BookingStatus;
 use Contexis\Events\Booking\Domain\ValueObjects\RegistrationData;
 use Contexis\Events\Event\Application\Service\CheckTicketAvailibility;
 use Contexis\Events\Event\Domain\EventRepository;
@@ -27,6 +28,7 @@ use Contexis\Events\Form\Domain\FormRepository;
 use Contexis\Events\Form\Domain\BookingForm;
 use Contexis\Events\Form\Domain\Fields\DateDetails;
 use Contexis\Events\Payment\Domain\Coupon;
+use Contexis\Events\Payment\Domain\CouponEligibility;
 use Contexis\Events\Payment\Domain\CouponRepository;
 use Contexis\Events\Payment\Domain\GatewayRepository;
 use Contexis\Events\Payment\Domain\TransactionRepository;
@@ -34,16 +36,17 @@ use Contexis\Events\Shared\Domain\Contracts\Clock;
 use Contexis\Events\Shared\Domain\Contracts\CurrentActorProvider;
 use Contexis\Events\Shared\Domain\ValueObjects\Currency;
 use Contexis\Events\Shared\Domain\ValueObjects\Price;
+use Contexis\Events\Shared\Domain\ValueObjects\Actor;
 
 final class CreateBooking
 {
     public function __construct(
         private BookingRepository $bookingRepository,
-        private AttendeeRepository $attendeeRepository,
         private EventRepository $eventRepository,
         private GatewayRepository $gatewayRepository,
         private TransactionRepository $transactionRepository,
         private ReferenceGenerator $referenceGenerator,
+        private BookingWriter $bookingWriter,
         private BookingReferenceSettingsProvider $bookingReferenceSettingsProvider,
         private AttendeeFactory $attendeeFactory,
         private Clock $clock,
@@ -52,6 +55,7 @@ final class CreateBooking
         private CheckTicketAvailibility $checkTicketAvailibility,
 		private CalculateBookingPrice $calculateBookingPrice,
 		private CouponRepository $couponRepository,
+        private CouponEligibility $couponEligibility,
 		private BookingTokenValidator $tokenValidator,
 		private FormRepository $formRepository,
     ) {}
@@ -94,7 +98,7 @@ final class CreateBooking
         $this->checkTicketAvailibility->perform($attendees, $ticketBookingsMap, $availableTickets, $now);
 
         $currency = $event->currency ?? Currency::fromCode('EUR');
-        $coupon = $this->resolveCoupon($request->couponCode);
+        $coupon = $this->resolveCoupon($request->couponCode, $event, $now);
         $donation = $this->resolveDonation($request->donationAmount, $event->donationEnabled, $currency);
 
         $priceSummary = $this->calculateBookingPrice->perform(
@@ -108,6 +112,13 @@ final class CreateBooking
         $registration = new RegistrationData($request->registration);
         $email = $registration->requireEmail();
         $name = $registration->requirePersonName();
+        $gateway = null;
+        if (!$priceSummary->isFree()) {
+            $gateway = $this->gatewayRepository->find($request->gateway);
+            if ($gateway === null) {
+                throw new \DomainException("Payment gateway not found: {$request->gateway}");
+            }
+        }
         $referenceSettings = $this->bookingReferenceSettingsProvider->forEvent($request->eventId);
         $reference = $this->referenceGenerator->create(
             $referenceSettings->prefix,
@@ -124,6 +135,7 @@ final class CreateBooking
             attendees: $attendees,
             priceSummary: $priceSummary,
             gateway: $request->gateway,
+            coupon: $coupon,
         )->appendLogEntry(new LogEntry(
             eventType: BookingLogEvent::Created,
             level: BookingLogLevel::Info,
@@ -131,24 +143,30 @@ final class CreateBooking
             timestamp: $now,
         ));
 
-        $bookingId = $this->bookingRepository->save($booking);
+        $autoApprove = $event->autoApproveFreeBookings && $priceSummary->hasOnlyFreeTicketsAndNoOutstandingAmount();
+        if ($autoApprove) {
+            $booking = $booking->withBookingStatus(BookingStatus::APPROVED)->appendLogEntry(new LogEntry(
+                eventType: BookingLogEvent::Approved,
+                level: BookingLogLevel::Success,
+                actor: Actor::system('Automatic approval'),
+                timestamp: $now,
+            ));
+        }
+
+        $bookingId = $this->bookingWriter->save($booking);
         $booking = $booking->withId($bookingId);
 
-        $this->attendeeRepository->saveAll($attendees, $bookingId);
-
-        if (!$priceSummary->isFree()) {
-            $gateway = $this->gatewayRepository->find($request->gateway);
-            if ($gateway === null) {
-                throw new \DomainException("Payment gateway not found: {$request->gateway}");
-            }
+        if ($gateway !== null) {
             $transaction = $gateway->initiatePayment($booking);
             $this->transactionRepository->save($transaction);
         }
 
         $emailResult = $this->bookingEmailTrigger->trigger(
-            $priceSummary->isFree() || $request->gateway === 'offline'
-                ? EmailTrigger::BOOKING_PENDING_MANUAL
-                : EmailTrigger::BOOKING_CREATED_ONLINE,
+            $autoApprove
+                ? EmailTrigger::BOOKING_CONFIRMED_MANUAL
+                : ($priceSummary->isFree() || $request->gateway === 'offline'
+                    ? EmailTrigger::BOOKING_PENDING_MANUAL
+                    : EmailTrigger::BOOKING_CREATED_ONLINE),
             $bookingId,
         );
         $responsibleEmailResult = $this->bookingEmailTrigger->trigger(
@@ -173,13 +191,18 @@ final class CreateBooking
         return CreateBookingResponse::from($reference, $transaction ?? null, $emailResult);
     }
 
-    private function resolveCoupon(?string $couponCode): ?Coupon
+    private function resolveCoupon(?string $couponCode, \Contexis\Events\Event\Domain\Event $event, \DateTimeImmutable $now): ?Coupon
     {
         if ($couponCode === null || $couponCode === '') {
             return null;
         }
 
-        return $this->couponRepository->findByCode($couponCode);
+        $coupon = $this->couponRepository->findByCode($couponCode);
+        if ($coupon === null) {
+            throw new \DomainException('Coupon not found.');
+        }
+        $this->couponEligibility->assertApplicable($coupon, $event, $now);
+        return $coupon;
     }
 
     private function resolveDonation(?int $amountCents, bool $donationEnabled, Currency $currency): ?Price

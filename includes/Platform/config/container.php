@@ -47,6 +47,7 @@ $events = require_once __DIR__ . '/events.php';
 $hooks = require_once __DIR__ . '/hooks.php';
 
 return [
+    \Contexis\Events\Communication\Application\Contracts\EmailTokenReplacer::class => autowire(\Contexis\Events\Communication\Infrastructure\EmailTemplateTokenReplacer::class),
 
     \Contexis\Events\Shared\Domain\Contracts\Clock::class
     => autowire(\Contexis\Events\Shared\Infrastructure\Wordpress\SystemClock::class),
@@ -82,6 +83,7 @@ return [
     CancelBooking::class => autowire()
         ->constructorParameter('openTransactionCanceler', get(CancelOpenBookingTransactions::class)),
     CreateBooking::class => autowire(),
+    \Contexis\Events\Booking\Application\Contracts\BookingWriter::class => autowire(\Contexis\Events\Booking\Infrastructure\WpBookingWriter::class),
     CancelBookingsForEvent::class => autowire()
         ->constructorParameter('openTransactionCanceler', get(CancelOpenBookingTransactions::class)),
 

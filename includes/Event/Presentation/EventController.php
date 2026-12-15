@@ -30,6 +30,7 @@ use Contexis\Events\Shared\Domain\ValueObjects\StatusList;
 use Contexis\Events\Shared\Presentation\Contracts\RestController;
 use Contexis\Events\Shared\Presentation\Links;
 use Contexis\Events\Shared\Presentation\RestRoute;
+use Contexis\Events\Booking\Presentation\BookingAccess;
 
 final class EventController implements RestController
 {
@@ -45,6 +46,7 @@ final class EventController implements RestController
 		private DuplicateEvent $duplicateEvent,
 		private PrepareBooking $prepareBooking,
 		private TaxonomyLoader $taxonomyLoader,
+        private BookingAccess $bookingAccess,
     ) {
         $this->route = RestRoute::forType('events');
     }
@@ -162,9 +164,11 @@ final class EventController implements RestController
                         'type' => 'array',
                         'items' => [
                             'type' => 'string',
-                            'enum' => ['publish', 'future', 'draft', 'pending', 'private', 'trash']
+                            'enum' => ['publish', 'future', 'draft', 'pending', 'private', 'trash', 'cancelled']
                         ],
                     ],
+                    'context' => ['type' => 'string', 'enum' => ['view', 'edit'], 'default' => 'view'],
+                    'author_scope' => ['type' => 'string', 'enum' => ['default', 'mine', 'all'], 'default' => 'default'],
                     'include' => [
                         'type' => 'array',
                         'items' => [
@@ -235,6 +239,8 @@ final class EventController implements RestController
 			'callback' => [$this, 'getCalendarEntries'],
 			'permission_callback' => '__return_true',
 			'args' => [
+				'context' => ['type' => 'string', 'enum' => ['view', 'edit'], 'default' => 'view'],
+				'author_scope' => ['type' => 'string', 'enum' => ['default', 'mine', 'all'], 'default' => 'default'],
 				'start_date' => [
 					'type' => 'string',
 					'required' => true,
@@ -331,11 +337,14 @@ final class EventController implements RestController
 
         $result = [];
         foreach ($page as $index => $event_dto) {
-			
-            $result[] = EventResource::fromDto($event_dto, $this->route);
+            $item = EventResource::fromDto($event_dto, $this->route)->toArray();
+            $result[] = $request->get_param('context') === 'edit'
+                ? $this->withManagementPermissions($item, $event_dto->id)
+                : $item;
         }
 
         $response = new \WP_REST_Response($result, 200);
+        $response->header('X-CTX-Events-Author-Scope', $criteria->authorId !== null ? 'mine' : 'all');
         $response->header('X-WP-Total', (string) $page->pagination()->totalItems);
         $response->header('X-WP-TotalPages', (string) $page->pagination()->totalPages());
 		$response->header('X-WP-StatusCounts', json_encode($page->statusCounts()?->toArray()));
@@ -356,12 +365,12 @@ final class EventController implements RestController
         }
 
         $result = array_map(
-			fn ($occurrence) => $this->occurrenceWithIncludes(OccurrenceResource::fromDto(
+			fn ($occurrence) => $this->withOccurrencePermissions($this->occurrenceWithIncludes(OccurrenceResource::fromDto(
 				$occurrence,
 				$this->route,
 				$this->termsForOccurrence($occurrence, EventTaxonomy::CATEGORIES, $includes->categories),
 				$this->termsForOccurrence($occurrence, EventTaxonomy::TAGS, $includes->tags),
-			)->toArray(), $occurrence, $includes, $userContext),
+			)->toArray(), $occurrence, $includes, $userContext), $occurrence, $request),
             $page->toArray(),
         );
 
@@ -372,6 +381,33 @@ final class EventController implements RestController
         return $response;
     }
 
+    /**
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function withManagementPermissions(array $data, ?int $postId): array
+    {
+        $data['canEdit'] = $postId !== null && current_user_can('edit_post', $postId);
+        $data['canManageBookings'] = $this->bookingAccess->canManageEvent($postId);
+        return $data;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private function withOccurrencePermissions(array $data, \Contexis\Events\Event\Application\DTOs\OccurrenceResponse $occurrence, \WP_REST_Request $request): array
+    {
+        if ($request->get_param('context') !== 'edit') {
+            return $data;
+        }
+        return $this->withManagementPermissions($data, $occurrence->eventId ?? $occurrence->seriesId);
+    }
+
+	/**
+	 * @param array<string, mixed> $data
+	 * @return array<string, mixed>
+	 */
 	private function occurrenceWithIncludes(array $data, \Contexis\Events\Event\Application\DTOs\OccurrenceResponse $occurrence, EventIncludeRequest $includes, \Contexis\Events\Shared\Application\ValueObjects\UserContext $userContext): array
 	{
 		if ($occurrence->eventId !== null) {
@@ -563,7 +599,12 @@ final class EventController implements RestController
 		}
 
 		$userContext = UserContextFactory::createFromCurrentUser();
-		$statuses = $userContext->isAdmin()
+		$access = EventOverviewAccess::forRequest(
+			$userContext,
+			$request->get_param('context') === 'edit',
+			(string) ($request->get_param('author_scope') ?? 'default'),
+		);
+		$statuses = $access->canViewNonPublic
 			? StatusList::of(Status::Published, Status::Draft)
 			: StatusList::public();
 
@@ -576,12 +617,15 @@ final class EventController implements RestController
 			locationId: $request->has_param('location') ? (int) $request->get_param('location') : null,
 			personId: $request->has_param('person') ? (int) $request->get_param('person') : null,
 			statuses: $statuses,
+			authorId: $access->authorId,
 		);
 		$calendarDuration = (microtime(true) - $calendarStartedAt) * 1000;
 
 		$serializationStartedAt = microtime(true);
 		$result = array_map(
-			static fn ($entry) => EventCalendarEntryResource::fromDto($entry)->toArray(),
+			fn ($entry) => $request->get_param('context') === 'edit'
+                ? $this->withManagementPermissions(EventCalendarEntryResource::fromDto($entry)->toArray(), $entry->eventId ?? $entry->recurrenceSeriesId)
+                : EventCalendarEntryResource::fromDto($entry)->toArray(),
 			$entries,
 		);
 		$serializationDuration = (microtime(true) - $serializationStartedAt) * 1000;

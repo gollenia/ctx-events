@@ -29,7 +29,13 @@ final class BookingActionController implements RestController
         private CancelBookingAttendee $cancelBookingAttendee,
         private RestoreBooking $restoreBooking,
         private DeleteBooking $deleteBooking,
+        private BookingAccess $bookingAccess,
     ) {
+    }
+
+    protected function bookingAccess(): BookingAccess
+    {
+        return $this->bookingAccess;
     }
 
     public function register(): void
@@ -43,28 +49,28 @@ final class BookingActionController implements RestController
         register_rest_route('events/v3', '/bookings/(?P<uuid>' . self::UUID_PATTERN . ')/approve', [[
             'methods'             => 'POST',
             'callback'            => [$this, 'approveBooking'],
-            'permission_callback' => [$this, 'checkBookingAdminPermission'],
+            'permission_callback' => [$this, 'checkBookingPermission'],
             'args'                => $baseWithSendmail,
         ]]);
 
         register_rest_route('events/v3', '/bookings/(?P<uuid>' . self::UUID_PATTERN . ')/deny', [[
             'methods'             => 'POST',
             'callback'            => [$this, 'denyBooking'],
-            'permission_callback' => [$this, 'checkBookingAdminPermission'],
+            'permission_callback' => [$this, 'checkBookingPermission'],
             'args'                => $baseWithSendmail,
         ]]);
 
         register_rest_route('events/v3', '/bookings/(?P<uuid>' . self::UUID_PATTERN . ')/cancel', [[
             'methods'             => 'POST',
             'callback'            => [$this, 'cancelBooking'],
-            'permission_callback' => [$this, 'checkBookingAdminPermission'],
+            'permission_callback' => [$this, 'checkBookingPermission'],
             'args'                => $baseWithSendmail,
         ]]);
 
         register_rest_route('events/v3', '/bookings/(?P<uuid>' . self::UUID_PATTERN . ')/attendees/(?P<attendee_id>\d+)/cancel', [[
             'methods'             => 'POST',
             'callback'            => [$this, 'cancelAttendee'],
-            'permission_callback' => [$this, 'checkBookingAdminPermission'],
+            'permission_callback' => [$this, 'checkBookingPermission'],
             'args'                => array_merge($baseWithSendmail, [
                 'attendee_id' => ['required' => true, 'type' => 'integer'],
                 'cancellation_amount_cents' => ['required' => true, 'type' => 'integer'],
@@ -74,14 +80,14 @@ final class BookingActionController implements RestController
         register_rest_route('events/v3', '/bookings/(?P<uuid>' . self::UUID_PATTERN . ')/restore', [[
             'methods'             => 'POST',
             'callback'            => [$this, 'restoreBooking'],
-            'permission_callback' => [$this, 'checkBookingAdminPermission'],
+            'permission_callback' => [$this, 'checkBookingPermission'],
             'args'                => $baseWithSendmail,
         ]]);
 
         register_rest_route('events/v3', '/bookings/(?P<uuid>' . self::UUID_PATTERN . ')', [[
             'methods'             => 'DELETE',
             'callback'            => [$this, 'deleteBooking'],
-            'permission_callback' => [$this, 'checkBookingAdminPermission'],
+            'permission_callback' => [$this, 'checkBookingPermission'],
             'args'                => $baseArgs,
         ]]);
     }

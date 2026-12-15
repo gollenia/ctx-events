@@ -5704,3 +5704,69 @@ msgstr "PLZ"
 #: build/admin.js:6
 msgid "Änderungen speichern"
 msgstr "Änderungen speichern"
+
+#: build/admin.js
+msgid "Event author"
+msgstr "Veranstaltungen nach Autor filtern"
+
+#: build/admin.js
+msgid "My events"
+msgstr "Meine Veranstaltungen"
+
+#: build/admin.js
+msgid "All events"
+msgstr "Alle Veranstaltungen"
+
+msgid "Send test email"
+msgstr "Test-E-Mail senden"
+
+msgid "Test recipient"
+msgstr "Testempfänger"
+
+msgid "Test email sent."
+msgstr "Test-E-Mail wurde versendet."
+
+msgid "Could not send test email."
+msgstr "Die Test-E-Mail konnte nicht versendet werden."
+
+msgid "Invalid template or email address."
+msgstr "Ungültige Vorlage oder E-Mail-Adresse."
+
+msgid "Uses the current editor contents and fictional booking and event data. No booking or payment is created."
+msgstr "Verwendet den aktuellen Editorinhalt sowie fiktive Buchungs- und Veranstaltungsdaten. Es wird keine Buchung oder Zahlung angelegt."
+
+msgid "Automatically approve free bookings"
+msgstr "Kostenlose Buchungen automatisch bestätigen"
+
+msgid "Only bookings with free tickets and no outstanding amount are approved automatically. This does not apply to tickets made free by a coupon."
+msgstr "Nur Buchungen mit kostenlosen Tickets und ohne offenen Betrag werden automatisch bestätigt. Dies gilt nicht für Tickets, die erst durch einen Gutschein kostenlos werden."
+
+msgid "Reply address"
+msgstr "Antwortadresse"
+
+msgid "e.g. contact@example.com"
+msgstr "z. B. kontakt@beispiel.at"
+
+msgid "Replies go to this email address. Leave empty to use the sender address. An event may use its responsible person instead."
+msgstr "Antworten auf diese E-Mail gehen an diese Adresse. Leer lassen, um die Absenderadresse zu verwenden. Für ein Event kann stattdessen die verantwortliche Person verwendet werden."
+
+msgid "Enter a valid reply email address or leave the field empty."
+msgstr "Bitte eine gültige E-Mail-Adresse als Antwortadresse eingeben oder das Feld leer lassen."
+
+msgid "Reset template"
+msgstr "Vorlage zurücksetzen"
+
+msgid "Reset email template"
+msgstr "E-Mail-Vorlage zurücksetzen"
+
+msgid "Remove this event’s changes and use the global template? Update the event to apply this change."
+msgstr "Die Änderungen dieses Events entfernen und die globale Vorlage verwenden? Aktualisiere das Event, um die Änderung zu übernehmen."
+
+msgid "Reset this email template to its preset? Your changes to this template will be lost."
+msgstr "Diese E-Mail-Vorlage auf die Standardvorlage zurücksetzen? Deine Änderungen an dieser Vorlage gehen verloren."
+
+msgid "This file belongs to a different email type. Open the matching email template to import it."
+msgstr "Diese Datei gehört zu einem anderen E-Mail-Typ. Bitte importiere sie bei der passenden Vorlage."
+
+msgid "Update the event to apply changes to its email settings."
+msgstr "Aktualisiere das Event, um Änderungen an seinen E-Mail-Einstellungen zu übernehmen."

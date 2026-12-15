@@ -9,13 +9,30 @@ final class UserContext
         private readonly int $userId = 0,
         private readonly bool $canView = false,
         private readonly bool $canEdit = false,
-        private readonly bool $canManageOptions = false
+        private readonly bool $canManageOptions = false,
+        private readonly bool $canEditOthers = false,
+        private readonly bool $canReadPrivate = false,
     ) {
     }
 
     public function isAnonymous(): bool
     {
         return $this->userId === 0;
+    }
+
+    public function userId(): int
+    {
+        return $this->userId;
+    }
+
+    public function canEditOthers(): bool
+    {
+        return $this->canEditOthers;
+    }
+
+    public function canReadPrivate(): bool
+    {
+        return $this->canReadPrivate;
     }
 
     public function canView(): bool
