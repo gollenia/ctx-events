@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.5.0
+
+### Changed
+
+- Move the shared email layout, custom CSS and logo to the standalone CTX Mailer plugin. Install and activate CTX Mailer to keep the existing email design; it copies existing settings on activation.
+- Keep booking email content, reply addresses, inline payment images and calendar attachments in Events while passing messages to WordPress for delivery.
+
 ## 1.4.0
 
 ### Added

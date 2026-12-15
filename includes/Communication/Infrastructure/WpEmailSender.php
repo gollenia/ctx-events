@@ -11,17 +11,10 @@ use Contexis\Events\Communication\Domain\ValueObjects\ResolvedEmail;
 
 final class WpEmailSender implements EmailSender
 {
-    public function __construct(private readonly EmailHtmlFormatter $formatter, private readonly WpEmailLogo $logo)
-    {
-    }
-
     public function send(ResolvedEmail $email): bool
     {
-        $logo = $this->formatter->usesLogo() ? $this->logo->load() : null;
-        $inlineAttachments = $this->createTemporaryInlineAttachments($logo === null ? $email->inlineAttachments : [...$email->inlineAttachments, $logo]);
-        $logoAttached = $logo !== null && in_array($logo->contentId, array_column($inlineAttachments, 'contentId'), true);
-        $body = $this->formatter->format($email, $logoAttached ? $logo : null);
-        $headers = ['Content-Type: text/html; charset=UTF-8'];
+        $inlineAttachments = $this->createTemporaryInlineAttachments($email->inlineAttachments);
+        $headers = ['Content-Type: ' . ($email->isHtml ? 'text/html' : 'text/plain') . '; charset=UTF-8'];
 
         if ($email->replyTo !== null) {
             $headers[] = 'Reply-To: ' . $email->replyTo->toString();
@@ -48,7 +41,7 @@ final class WpEmailSender implements EmailSender
             return wp_mail(
                 $email->to->toString(),
                 $email->subject,
-                $body,
+                $email->body,
                 $headers,
                 $attachments,
                 $embeds,
@@ -59,7 +52,7 @@ final class WpEmailSender implements EmailSender
             }
 
             foreach (array_merge($attachments, array_column($inlineAttachments, 'path')) as $attachment) {
-                if (is_string($attachment) && is_file($attachment)) {
+                if (is_file($attachment)) {
                     @unlink($attachment);
                 }
             }
@@ -67,6 +60,7 @@ final class WpEmailSender implements EmailSender
     }
 
     /**
+     * @param list<EmailAttachment> $attachments
      * @return list<string>
      */
     private function createTemporaryAttachments(array $attachments): array
@@ -74,10 +68,6 @@ final class WpEmailSender implements EmailSender
         $files = [];
 
         foreach ($attachments as $attachment) {
-            if (!$attachment instanceof EmailAttachment) {
-                continue;
-            }
-
             $path = $this->createTemporaryFile($attachment->filename, $attachment->content);
             if ($path !== null) {
                 $files[] = $path;

@@ -328,7 +328,7 @@ test('the ticket cancellation table labels a positive cancellation fee only when
             cancellationFee: $fee,
         ),
     );
-    $document = \Contexis\Events\Communication\Infrastructure\EmailLayout::fragment($rendered->content);
+    $document = \Dom\HTMLDocument::createFromString('<!doctype html><html><body>' . $rendered->content . '</body></html>', LIBXML_NOERROR, 'UTF-8');
     expect($document->querySelector('table'))->not->toBeNull();
     $footer = $document->querySelector('tfoot')->textContent;
     if ($feeCents === 600) {

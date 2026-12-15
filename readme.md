@@ -17,7 +17,7 @@ The plugin is not a fork of, nor compatible with, WP Events Manager. It has its 
 - Collect a required, configurable and localized consent before a booking is submitted
 - Create and manage coupons
 - Configure transactional email templates and separate booking notifications for event contacts
-- Import and export email templates, embed a custom logo, and configure event calendar attachments per template
+- Import and export email templates and include calendar attachments with approved customer confirmations
 - Send booking emails with localized payment and attendee information using the form's field labels
 - Add structured event data to public event pages with a venue and address
 - Build event pages with Gutenberg blocks, including booking, event details, upcoming events, featured events and programme PDF exports; Upcoming Events supports card and list displays with event images, contact portraits or date badges
@@ -37,6 +37,8 @@ For a development checkout, Composer and Node.js/npm are also required.
 Install a release archive in WordPress as you would any other plugin, or place the release files in `wp-content/plugins/ctx-events/`. Activate **Events** in the WordPress plugins screen.
 
 Release builds must include both `vendor/` and `build/`; they contain the PHP dependencies and compiled editor/admin assets.
+
+For a shared email layout, CSS and logo, install and activate [CTX Mailer](https://github.com/gollenia/ctx-mailer/releases). On activation, CTX Mailer copies any existing Events email design settings. Without it, Events sends the email content through WordPress without that shared layout.
 
 ### Development
 

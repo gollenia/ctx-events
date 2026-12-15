@@ -9,7 +9,5 @@ use Contexis\Events\Shared\Domain\ValueObjects\Email;
 
 interface EmailOptions extends Options
 {
-    public function layout(): string;
-    public function css(): string;
     public function replyTo(): ?Email;
 }
