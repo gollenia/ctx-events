@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented in this file.
 
-## Unreleased
+## 1.4.0
 
 ### Added
 
@@ -28,6 +28,61 @@ All notable changes to this project are documented in this file.
 - Protect person contact details from anonymous REST requests while retaining contact links on event pages.
 - Revalidate coupons during booking and count redemptions atomically, preserving the agreed discount on the booking.
 - Prevent untrusted spreadsheet data from being interpreted as formulas or markup in booking and coupon exports.
+
+## 1.3.3
+
+### Changed
+
+- Replace the event location selector with a compact menu and show whether the token inserts the venue name or address.
+- Move the compact import and export buttons to the email editor footer and shorten the reset label.
+
+### Fixed
+
+- Mark the booking as expired when its payment expires, including after the event. Reconcile previously expired payments whose bookings are still pending.
+
+## 1.3.2
+
+### Added
+
+- Show example previews of the registration, attendee and payment blocks in the email editor.
+
+### Fixed
+
+- Pass the email logo and payment QR images to WordPress as inline embeds.
+- Format event dates in emails using the WordPress language and date and time settings, in the event's time zone.
+
+## 1.3.1
+
+### Added
+
+- Allow an optional logo width in email layouts, for example `{{logo:120}}`.
+- Send a dedicated customer email when a ticket is added to an open booking. It includes the updated total and the outstanding amount.
+- Show positive cancellation fees in the ticket cancellation email's ticket table.
+- Add WordPress status icons to the email template list and edit dialog.
+
+### Fixed
+
+- Prevent adding or removing attendees on cancelled bookings and preserve individually cancelled attendees.
+- Translate the administrator notification template for manually confirmed bookings into German.
+
+## 1.3.0
+
+### Added
+
+- Add a configurable Mollie reservation window. Customers can retry payment for the same booking from a signed link, with a new capacity check after the reservation expires.
+- Let admins record an optional cancellation reason when cancelling a participant. The reason is available in the booking log and email templates.
+- Add recipient filters and a full-address display option to the email template editor.
+
+### Changed
+
+- Show ticket quantities and prices in booking emails without an attendee form. With an attendee form, show the ticket type, name, date of birth and price per participant. Both views show the booking total.
+- Prevent additional attendees from being added to confirmed bookings.
+
+### Fixed
+
+- Show a red cross when an online payment fails.
+- Preserve paragraph spacing and blank lines in outgoing emails.
+- Load German translations for the email editor and its insertion menus through the registered WordPress script handles.
 
 ## 1.2.2
 

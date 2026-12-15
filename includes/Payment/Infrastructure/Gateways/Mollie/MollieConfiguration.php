@@ -19,6 +19,7 @@ final class MollieConfiguration implements GatewayConfiguration
 	public private(set) string $apiKeyTest;
 	public private(set) string $webhookSigningSecret;
 	public private(set) string $instructions;
+    public private(set) int $reservationMinutes;
 
     /** @param array<string, mixed>|null $data */
     public function __construct(?array $data = null) {
@@ -45,6 +46,7 @@ final class MollieConfiguration implements GatewayConfiguration
 	public function updateFromArray(array $data): void	
     {
 		$cleanData = [
+            'reservation_minutes' => $data['reservationMinutes'] ?? $this->reservationMinutes,
             'enabled' => isset($data['enabled']) ? (bool) $data['enabled'] : false,
             'title' => sanitize_text_field($data['title'] ?? 'Mollie'),
             'mode' => sanitize_key($data['mode'] ?? 'test'),
@@ -64,6 +66,7 @@ final class MollieConfiguration implements GatewayConfiguration
     /** @param array<string, mixed> $data */
 	private function mapDataToProperties(array $data): void
     {
+        $this->reservationMinutes = max(1, min(1440, (int) ($data['reservation_minutes'] ?? 30)));
         $this->isEnabled = (bool) ($data['enabled'] ?? false);
         $this->title = (string) ($data['title'] ?? 'Mollie');
         $this->mode = (string) ($data['mode'] ?? 'test');
@@ -78,6 +81,7 @@ final class MollieConfiguration implements GatewayConfiguration
     {
         update_option(self::OPTION_KEY, [
             'enabled' => $this->isEnabled,
+            'reservation_minutes' => $this->reservationMinutes,
             'mode' => $this->mode,
             'api_key_live' => $this->apiKeyLive,
             'api_key_test' => $this->apiKeyTest,
@@ -92,6 +96,12 @@ final class MollieConfiguration implements GatewayConfiguration
     public function getFormSchema(): array
     {
         return [
+            [
+                'name' => 'reservationMinutes',
+                'type' => 'number',
+                'label' => __('Online payment reservation (minutes)', 'ctx-events'),
+                'value' => $this->reservationMinutes,
+            ],
             [
                 'name' => 'apiKeyLive',
                 'type' => 'password',

@@ -13,12 +13,14 @@ use Contexis\Events\Booking\Domain\ValueObjects\BookingReference;
 use Contexis\Events\Booking\Domain\ValueObjects\BookingStatus;
 use Contexis\Events\Booking\Domain\ValueObjects\PriceSummary;
 use Contexis\Events\Booking\Domain\ValueObjects\RegistrationData;
+use Contexis\Events\Communication\Domain\Enums\EmailTrigger;
 use Contexis\Events\Event\Application\Service\PrepareBookingTicketLimits;
 use Contexis\Events\Event\Infrastructure\EventMeta;
 use Contexis\Events\Shared\Domain\Contracts\Clock;
 use Contexis\Events\Shared\Domain\ValueObjects\Email;
 use Contexis\Events\Shared\Domain\ValueObjects\PersonName;
 use Tests\Support\FakeBookingRepository;
+use Tests\Support\FakeBookingEmailTrigger;
 use Tests\Support\FakeCurrentActorProvider;
 use Tests\Support\FakeEventFactory;
 use Tests\Support\FakeEventRepository;
@@ -31,10 +33,11 @@ function makeAddAttendeeClock(string $now = '2026-03-16 12:00:00'): Clock
 	return $clock;
 }
 
-it('adds an attendee and recalculates the booking price', function () {
+it('blocks adding attendees to confirmed and cancelled bookings', function (BookingStatus $status, ?string $error) {
 	$event = FakeEventFactory::create(301);
 	$ticket = $event->tickets?->toArray()[0] ?? throw new RuntimeException('Missing ticket');
 	$bookingRepository = FakeBookingRepository::empty();
+	$emails = new FakeBookingEmailTrigger();
 
 	$bookingId = $bookingRepository->save(new Booking(
 		reference: BookingReference::fromString('BOOK-ADD-001'),
@@ -46,7 +49,7 @@ it('adds an attendee and recalculates the booking price', function () {
 			discountAmount: $ticket->price->withAmount(0),
 		),
 		bookingTime: new DateTimeImmutable('2026-03-17 10:00:00'),
-		status: BookingStatus::APPROVED,
+		status: $status,
 		registration: new RegistrationData([
 			'email' => 'booking@example.test',
 			'first_name' => 'Casey',
@@ -74,9 +77,10 @@ it('adds an attendee and recalculates the booking price', function () {
 		calculateBookingPrice: new CalculateBookingPrice(),
 		clock: makeAddAttendeeClock(),
 		currentActorProvider: new FakeCurrentActorProvider(),
+		bookingEmailTrigger: $emails,
 	);
 
-	$useCase->execute(new AddBookingAttendeeRequest(
+	$request = new AddBookingAttendeeRequest(
 		reference: 'BOOK-ADD-001',
 		attendee: [
 			'ticketId' => $ticket->id->toString(),
@@ -94,7 +98,17 @@ it('adds an attendee and recalculates the booking price', function () {
 			],
 			'status' => 'active',
 		],
-	));
+	);
+
+	if ($error !== null) {
+		expect(fn () => $useCase->execute($request))
+			->toThrow(DomainException::class, $error);
+		expect($bookingRepository->find($bookingId)?->attendees)->toHaveCount(1);
+		expect($emails->calls)->toBe([]);
+		return;
+	}
+
+	$useCase->execute($request);
 
 	$updatedBooking = $bookingRepository->find($bookingId);
 
@@ -102,7 +116,13 @@ it('adds an attendee and recalculates the booking price', function () {
 	expect(count($updatedBooking->attendees))->toBe(2);
 	expect($updatedBooking->priceSummary->bookingPrice->amountCents)->toBe($ticket->price->amountCents * 2);
 	expect($updatedBooking->priceSummary->finalPrice->amountCents)->toBe($ticket->price->amountCents * 2);
-});
+	expect($emails->calls)->toHaveCount(1);
+	expect($emails->lastCall()['trigger'])->toBe(EmailTrigger::TICKET_ADDED);
+})->with([
+	[BookingStatus::PENDING, null],
+	[BookingStatus::APPROVED, 'Attendees cannot be added to a confirmed booking.'],
+	[BookingStatus::CANCELED, 'Attendees cannot be changed on a cancelled booking.'],
+]);
 
 it('blocks adding an attendee when the selected ticket has no seats left', function () {
 	$event = FakeEventFactory::create(302, [
@@ -137,7 +157,7 @@ it('blocks adding an attendee when the selected ticket has no seats left', funct
 			discountAmount: $ticket->price->withAmount(0),
 		),
 		bookingTime: new DateTimeImmutable('2026-03-17 10:00:00'),
-		status: BookingStatus::APPROVED,
+		status: BookingStatus::PENDING,
 		registration: new RegistrationData([
 			'email' => 'booking2@example.test',
 			'first_name' => 'Casey',

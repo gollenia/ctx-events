@@ -21,7 +21,7 @@ final class EventForms
 
 	public function hasAttendeeForm(): bool
 	{
-		return $this->attendeeForm !== null;
+		return $this->attendeeForm !== null && $this->attendeeForm->toInt() > 0;
 	}
 
 	public function hasForms(): bool

@@ -41,15 +41,20 @@
 	}
 
 	&__icon {
+		--booking-result-icon-color: var(--wp--custom--ctx-events--color--success);
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
 		width: 4rem;
 		height: 4rem;
 		font-size: 3rem;
-		color: var(--wp--custom--ctx-events--color--success);
+		color: var(--booking-result-icon-color);
 		border-radius: 999px;
-		background: color-mix(in srgb, var(--wp--custom--ctx-events--color--success) 12%, white);
+		background: color-mix(in srgb, var(--booking-result-icon-color) 12%, white);
+	}
+
+	&__icon--failed {
+		--booking-result-icon-color: var(--wp--custom--ctx-events--booking--danger);
 	}
 
 	&__title {

@@ -17,6 +17,7 @@ enum EmailTrigger: string
     case BOOKING_DENIED = 'booking_denied';
     case BOOKING_CANCELLED = 'booking_cancelled';
     case TICKET_CANCELLED = 'ticket_cancelled';
+    case TICKET_ADDED = 'ticket_added';
     case RESPONSIBLE_BOOKING_CREATED = 'responsible_booking_created';
 
     public function isBookingConfirmation(): bool

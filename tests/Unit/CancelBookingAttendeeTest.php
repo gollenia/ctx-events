@@ -10,7 +10,9 @@ use Contexis\Events\Booking\Domain\Enums\BookingLogEvent;
 use Contexis\Events\Booking\Domain\Services\CalculateBookingPrice;
 use Contexis\Events\Booking\Domain\ValueObjects\AttendeeId;
 use Contexis\Events\Booking\Domain\ValueObjects\BookingReference;
+use Contexis\Events\Booking\Domain\ValueObjects\BookingNotesCollection;
 use Contexis\Events\Booking\Domain\ValueObjects\BookingStatus;
+use Contexis\Events\Booking\Domain\ValueObjects\LogEntry;
 use Contexis\Events\Booking\Domain\ValueObjects\PriceSummary;
 use Contexis\Events\Booking\Domain\ValueObjects\RegistrationData;
 use Contexis\Events\Communication\Domain\Enums\EmailTrigger;
@@ -88,6 +90,7 @@ test('cancel booking attendee overwrites attendee price and updates booking summ
         reference: $booking->reference->toString(),
         attendeeId: 11,
         cancellationAmountCents: 500,
+        cancellationReason: 'Teilnahme aus persönlichen Gründen abgesagt.',
     ));
 
     $updated = $repository->find($bookingId) ?? throw new RuntimeException('Updated booking missing');
@@ -106,6 +109,8 @@ test('cancel booking attendee overwrites attendee price and updates booking summ
     $lastCall = $bookingEmailTrigger->lastCall();
     expect($lastCall)->not->toBeNull();
     expect($lastCall['trigger'])->toBe(EmailTrigger::TICKET_CANCELLED);
+    expect($lastCall['cancellationReason'])->toBe('Teilnahme aus persönlichen Gründen abgesagt.');
+    expect($lastCall['cancellationFee']?->toInt())->toBe(500);
 });
 
 test('last active attendee cannot be cancelled through attendee cancellation', function () {
@@ -230,8 +235,34 @@ test('cancel booking attendee skips email trigger when send mail is disabled', f
         attendeeId: 31,
         cancellationAmountCents: 500,
         sendMail: false,
+        cancellationReason: 'Interne Notiz zur Stornierung.',
     ));
 
+    $updated = $repository->find($bookingId) ?? throw new RuntimeException('Updated booking missing');
+    $entry = $updated->logEntries->toArray()[0];
+
+    expect(LogEntry::fromArray($entry->toArray())->cancellationReason)->toBe('Interne Notiz zur Stornierung.');
     expect($result->deliveries)->toBe([]);
     expect($bookingEmailTrigger->lastCall())->toBeNull();
+
+    $cancelled = $updated->attendees->getById(AttendeeId::from(31)) ?? throw new RuntimeException('Cancelled attendee missing');
+    $active = $updated->attendees->getById(AttendeeId::from(32)) ?? throw new RuntimeException('Active attendee missing');
+    $cancelledBooking = $updated->withBookingStatus(BookingStatus::CANCELED);
+
+    foreach ([[$updated, $active], [$cancelledBooking, $cancelled]] as [$bookingToUpdate, $retainedAttendee]) {
+        expect(fn () => $bookingToUpdate->update(
+            $bookingToUpdate->registration,
+            AttendeeCollection::from($retainedAttendee),
+            'offline',
+            BookingNotesCollection::empty(),
+            $bookingToUpdate->priceSummary,
+        ))->toThrow(DomainException::class, 'Cancelled attendees or attendees of cancelled bookings cannot be removed or changed.');
+    }
+
+    $repository->update($cancelledBooking);
+    expect(fn () => $useCase->execute(new CancelBookingAttendeeRequest(
+        reference: $cancelledBooking->reference->toString(),
+        attendeeId: 32,
+        cancellationAmountCents: 0,
+    )))->toThrow(DomainException::class, 'Attendees cannot be changed on a cancelled booking.');
 });

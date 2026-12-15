@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Contexis\Events\Payment\Application\UseCases;
 
 use Contexis\Events\Payment\Application\Services\SyncBookingFromTransaction;
+use Contexis\Events\Booking\Application\Contracts\BookingCapacityLock;
+use Contexis\Events\Booking\Domain\BookingRepository;
 use Contexis\Events\Payment\Domain\Enums\TransactionStatus;
 use Contexis\Events\Payment\Domain\GatewayRepository;
 use Contexis\Events\Payment\Domain\TransactionRepository;
@@ -19,10 +21,24 @@ final class SyncTransactionStatus
         private GatewayRepository $gatewayRepository,
         private SyncBookingFromTransaction $syncBookingFromTransaction,
         private CurrentActorProvider $currentActorProvider,
+        private ?BookingRepository $bookings = null,
+        private ?BookingCapacityLock $capacityLock = null,
     ) {
     }
 
     public function execute(string $externalId, ?Actor $actor = null): void
+    {
+        $transaction = $this->transactionRepository->findByExternalId($externalId);
+        $booking = $transaction === null ? null : $this->bookings?->find($transaction->bookingId);
+        if ($booking === null || $this->capacityLock === null) {
+            $this->synchronize($externalId, $actor);
+            return;
+        }
+
+        $this->capacityLock->run($booking->eventId, fn () => $this->synchronize($externalId, $actor));
+    }
+
+    private function synchronize(string $externalId, ?Actor $actor): void
     {
         $transaction = $this->transactionRepository->findByExternalId($externalId);
 

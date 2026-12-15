@@ -4,19 +4,19 @@ import { sprintf, __, _x } from '@wordpress/i18n';
 import { useState } from '@wordpress/element';
 import type { BookingAttendeeResource } from 'src/types/types';
 import ActionModal from '../../shared/ActionModal';
+import CancellationReasonControl from '../CancellationReasonControl';
+import type { CancelAttendeeOptions } from './useBookingDetail';
 
 type Props = {
 	attendee: BookingAttendeeResource;
 	onClose: () => void;
-	onConfirm: (options: {
-		sendMail: boolean;
-		cancellationAmountCents: number;
-	}) => Promise<void>;
+	onConfirm: (options: CancelAttendeeOptions) => Promise<void>;
 };
 
 const CancelAttendeeModal = ({ attendee, onClose, onConfirm }: Props) => {
 	const [sendMail, setSendMail] = useState(true);
 	const [cancellationAmount, setCancellationAmount] = useState('0');
+	const [cancellationReason, setCancellationReason] = useState('');
 	const [isSubmitting, setIsSubmitting] = useState(false);
 
 	const handleConfirm = async () => {
@@ -27,7 +27,11 @@ const CancelAttendeeModal = ({ attendee, onClose, onConfirm }: Props) => {
 
 		setIsSubmitting(true);
 		try {
-			await onConfirm({ sendMail, cancellationAmountCents });
+			await onConfirm({
+				sendMail,
+				cancellationAmountCents,
+				cancellationReason,
+			});
 			onClose();
 		} finally {
 			setIsSubmitting(false);
@@ -90,6 +94,11 @@ const CancelAttendeeModal = ({ attendee, onClose, onConfirm }: Props) => {
 				disabled={isSubmitting}
 				__nextHasNoMarginBottom
 				__next40pxDefaultSize
+			/>
+			<CancellationReasonControl
+				value={cancellationReason}
+				onChange={setCancellationReason}
+				disabled={isSubmitting}
 			/>
 		</ActionModal>
 	);

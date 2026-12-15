@@ -11,6 +11,7 @@ export const EMAIL_TEMPLATE_TOKENS = [
 	{ token: '{{booking.first_name}}', label: __('Booking first name', 'ctx-events') },
 	{ token: '{{booking.last_name}}', label: __('Booking last name', 'ctx-events') },
 	{ token: '{{booking.price}}', label: __('Booking price', 'ctx-events') },
+	{ token: '{{booking.amount_due}}', label: __('Amount due', 'ctx-events') },
 	{
 		token: '{{booking.cancellation_reason}}',
 		label: __('Cancellation reason', 'ctx-events'),
@@ -26,6 +27,7 @@ export const EMAIL_TEMPLATE_BLOCKS = [
 	{ type: 'registrationData', label: __('Registration data', 'ctx-events') },
 	{ type: 'attendeeTable', label: __('Attendee table', 'ctx-events') },
 	{ type: 'paymentInformation', label: __('Payment information', 'ctx-events') },
+	{ type: 'paymentRetry', label: __('Retry payment', 'ctx-events') },
 ] as const;
 
 export type EmailTemplateMentionItem =

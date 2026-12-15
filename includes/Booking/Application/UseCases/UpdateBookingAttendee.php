@@ -32,16 +32,30 @@ final class UpdateBookingAttendee
         private Clock $clock,
         private CurrentActorProvider $currentActorProvider,
         private ?SynchronizeBookingPaymentBalance $paymentBalanceSynchronizer = null,
+        private ?\Contexis\Events\Booking\Application\Contracts\BookingCapacityLock $capacityLock = null,
     ) {
     }
 
     public function execute(UpdateBookingAttendeeRequest $request): void
     {
         $booking = $this->bookingRepository->findByReference($request->reference);
+        if ($booking === null || $this->capacityLock === null) {
+            $this->apply($request);
+            return;
+        }
+
+        $this->capacityLock->run($booking->eventId, fn () => $this->apply($request));
+    }
+
+    private function apply(UpdateBookingAttendeeRequest $request): void
+    {
+        $booking = $this->bookingRepository->findByReference($request->reference);
 
         if ($booking === null) {
             throw new \DomainException('Booking not found.');
         }
+
+        $booking->ensureAttendeesCanBeChanged();
 
         $event = $this->eventRepository->find($booking->eventId);
 
@@ -57,6 +71,10 @@ final class UpdateBookingAttendee
         $existingAttendee = $booking->attendees->getById($existingAttendeeId);
         if ($existingAttendee === null) {
             throw new \DomainException('Attendee not found.');
+        }
+
+        if ($existingAttendee->status === \Contexis\Events\Booking\Domain\Enums\AttendeeStatus::CANCELLED) {
+            throw new \DomainException('Cancelled attendees cannot be changed.');
         }
 
         $updatedAttendee = $this->attendeeFactory->oneFromAdminPayload($request->attendee, $event->tickets);

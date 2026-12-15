@@ -20,7 +20,18 @@ it('omits the logo placeholder if no usable image is available', function (): vo
 });
 
 it('does not replace logo placeholders in layout attributes', function (): void {
-    $html = EmailLayout::compose('<div title="{{logo}}">{{content}}</div>', '<p>Message</p>', true);
+    $layout = '<div title="{{logo:120}}">{{content}}</div>';
+    $html = EmailLayout::compose($layout, '<p>Message</p>', true);
 
-    expect($html)->toContain('title="{{logo}}"', '<p>Message</p>')->not->toContain('<img');
+    expect(EmailLayout::hasLogoPlaceholder($layout))->toBeFalse();
+    expect($html)->toContain('title="{{logo:120}}"', '<p>Message</p>')->not->toContain('<img');
+});
+
+it('embeds logos at their individual widths and preserves the aspect ratio', function (): void {
+    $layout = '<div>{{logo:120}} · {{logo}} {{content}}</div>';
+    $html = EmailLayout::compose($layout, '<p>Message</p>', true);
+
+    expect(EmailLayout::hasLogoPlaceholder('<div>{{logo:120}}{{content}}</div>'))->toBeTrue();
+    expect($html)->toContain('width="120"', 'width:120px;max-width:100%;height:auto', 'width="90"', ' · ');
+    expect(EmailLayout::compose($layout, '<p>Message</p>'))->not->toContain('{{logo', '<img');
 });

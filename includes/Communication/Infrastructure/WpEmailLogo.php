@@ -8,7 +8,7 @@ use Contexis\Events\Communication\Domain\ValueObjects\EmailInlineAttachment;
 
 final class WpEmailLogo
 {
-    public const CONTENT_ID = 'ctx-events-email-logo';
+    public const CONTENT_ID = 'ctx-events-email-logo@ctx-events.invalid';
 
     public function load(): ?EmailInlineAttachment
     {

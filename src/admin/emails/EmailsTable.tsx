@@ -13,6 +13,7 @@ import type { MailTemplate } from '../../types/types';
 import EmailModal from './EmailModal';
 import ConfirmTemplateReset from '@events/emails/ConfirmTemplateReset';
 import { downloadTemplate, useTemplateTransfer } from '@events/emails/useTemplateTransfer';
+import EmailTemplateIcon from './EmailTemplateIcon';
 
 const targetLabels: Record<string, string> = {
 	customer: __('Customer', 'ctx-events'),
@@ -53,9 +54,9 @@ const EmailsTable = () => {
 		page: 1,
 		perPage: 100,
 		sort: { field: 'label', direction: 'asc' },
-		filters: [{ field: 'target', operator: 'is', value: '' }],
+		filters: [],
 		titleField: 'label',
-		fields: ['label', 'target', 'description', 'source', 'enabled'],
+		fields: ['templateIcon', 'label', 'target', 'description', 'source', 'enabled'],
 	});
 
 	useEffect(() => {
@@ -102,6 +103,13 @@ const EmailsTable = () => {
 
 	const fields: Array<DataFieldConfig> = [
 			{
+				id: 'templateIcon',
+				label: __('Type', 'ctx-events'),
+				className: 'ctx-email-template-icon',
+				enableHiding: false,
+				render: (item: MailTemplate) => <EmailTemplateIcon trigger={item.trigger} />,
+			},
+			{
 				id: 'label',
 				label: __('Email', 'ctx-events'),
 				enableSorting: true,
@@ -132,8 +140,8 @@ const EmailsTable = () => {
 					type: 'text',
 					label: __('All recipients', 'ctx-events'),
 					elements: [
-						{ value: 'customer', label: __('Customer', 'ctx-events') },
 						{ value: 'admin', label: __('Admin', 'ctx-events') },
+						{ value: 'customer', label: __('Customer', 'ctx-events') },
 					],
 				},
 				render: (item: MailTemplate) => (
@@ -241,7 +249,13 @@ const EmailsTable = () => {
 				availableStatusItems={[]}
 				actions={actions}
 				search={true}
-				onChangeView={(updates) => setView((prev) => ({ ...prev, ...updates }))}
+				onChangeView={(updates) =>
+					setView((prev) => ({
+						...prev,
+						page: updates.filters ? 1 : prev.page,
+						...updates,
+					}))
+				}
 				isLoading={loading}
 				searchLabel={__('Search emails…', 'ctx-events')}
 				empty={() => <div>{__('No email templates found.', 'ctx-events')}</div>}

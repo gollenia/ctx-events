@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Contexis\Events\Booking\Application\UseCases;
 
 use Contexis\Events\Booking\Application\DTOs\CreateBookingRequest;
+use Contexis\Events\Booking\Application\Contracts\BookingCapacityLock;
 use Contexis\Events\Booking\Application\DTOs\CreateBookingResponse;
 use Contexis\Events\Booking\Application\Contracts\BookingReferenceSettingsProvider;
 use Contexis\Events\Booking\Application\Contracts\ReferenceGenerator;
@@ -31,6 +32,8 @@ use Contexis\Events\Payment\Domain\Coupon;
 use Contexis\Events\Payment\Domain\CouponEligibility;
 use Contexis\Events\Payment\Domain\CouponRepository;
 use Contexis\Events\Payment\Domain\GatewayRepository;
+use Contexis\Events\Payment\Domain\ReservesBookingCapacity;
+use Contexis\Events\Payment\Application\Services\StartReservedPayment;
 use Contexis\Events\Payment\Domain\TransactionRepository;
 use Contexis\Events\Shared\Domain\Contracts\Clock;
 use Contexis\Events\Shared\Domain\Contracts\CurrentActorProvider;
@@ -58,9 +61,16 @@ final class CreateBooking
         private CouponEligibility $couponEligibility,
 		private BookingTokenValidator $tokenValidator,
 		private FormRepository $formRepository,
+        private ?BookingCapacityLock $capacityLock = null,
     ) {}
 
     public function execute(CreateBookingRequest $request): CreateBookingResponse
+    {
+        $create = fn (): CreateBookingResponse => $this->create($request);
+        return $this->capacityLock === null ? $create() : $this->capacityLock->run($request->eventId, $create);
+    }
+
+    private function create(CreateBookingRequest $request): CreateBookingResponse
     {
 		if ($request->token === null) {
 			throw new \DomainException('Booking token is required.');
@@ -153,10 +163,17 @@ final class CreateBooking
             ));
         }
 
+        if ($gateway instanceof ReservesBookingCapacity) {
+            $booking = $booking->withPaymentReservation($now->modify(sprintf('+%d minutes', $gateway->reservationMinutes())));
+        }
+
         $bookingId = $this->bookingWriter->save($booking);
         $booking = $booking->withId($bookingId);
 
-        if ($gateway !== null) {
+        if ($gateway instanceof ReservesBookingCapacity) {
+            $transaction = (new StartReservedPayment($this->bookingRepository, $this->transactionRepository))
+                ->execute($booking, $gateway, $priceSummary->finalPrice);
+        } elseif ($gateway !== null) {
             $transaction = $gateway->initiatePayment($booking);
             $this->transactionRepository->save($transaction);
         }

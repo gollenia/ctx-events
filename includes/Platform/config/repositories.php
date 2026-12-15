@@ -6,6 +6,8 @@ use function DI\autowire;
 use function DI\get;
 
 return [
+    \Contexis\Events\Booking\Application\Contracts\BookingCapacityLock::class
+    => autowire(\Contexis\Events\Booking\Infrastructure\DbBookingCapacityLock::class),
     \Contexis\Events\Event\Infrastructure\WpEventRepository::class => autowire(),
     \Contexis\Events\Event\Domain\EventCalendarRepository::class
     => autowire(\Contexis\Events\Event\Infrastructure\WpEventCalendarRepository::class),

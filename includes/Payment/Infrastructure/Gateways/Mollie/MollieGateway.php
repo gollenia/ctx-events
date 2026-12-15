@@ -7,6 +7,7 @@ namespace Contexis\Events\Payment\Infrastructure\Gateways\Mollie;
 use Contexis\Events\Booking\Domain\Booking;
 use Contexis\Events\Booking\Presentation\BookingReturnLink;
 use Contexis\Events\Payment\Domain\PaymentGateway;
+use Contexis\Events\Payment\Domain\ReservesBookingCapacity;
 use Contexis\Events\Payment\Domain\Transaction;
 use Contexis\Events\Payment\Domain\Enums\GatewayStatus;
 use Contexis\Events\Shared\Domain\ValueObjects\Price;
@@ -15,7 +16,7 @@ use Mollie\Api\MollieApiClient;
 use Mollie\Api\Resources\Payment as MolliePayment;
 use Uri\Rfc3986\Uri;
 
-final class MollieGateway implements PaymentGateway
+final class MollieGateway implements PaymentGateway, ReservesBookingCapacity
 {
     private ?MollieApiClient $client = null;
 	private MollieConfiguration $config;
@@ -72,18 +73,35 @@ final class MollieGateway implements PaymentGateway
         return $instance;
     }
 
+    public function reservationMinutes(): int
+    {
+        return $this->config->reservationMinutes;
+    }
+
+    public function initiateReservedPayment(Booking $booking, Price $amount, int $attempt): Transaction
+    {
+        $key = hash('sha256', site_url('/') . ':' . $booking->id?->toInt() . ':' . $booking->reference->toString() . ':' . $attempt);
+        return $this->createPayment($booking, $amount, $key);
+    }
+
     public function initiatePayment(Booking $booking, ?Price $amount = null): Transaction
     {
-        $amount ??= $booking->priceSummary->finalPrice;
+        return $this->createPayment($booking, $amount ?? $booking->priceSummary->finalPrice);
+    }
 
+    private function createPayment(Booking $booking, Price $amount, ?string $idempotencyKey = null): Transaction
+    {
         if ($amount->isFree()) {
             throw new \InvalidArgumentException('Cannot initiate payment for free booking.');
         }
 
         $mollieInstance = $this->getClient();
         $reference = $booking->reference->toString();
-        $molliePayment = $mollieInstance->payments->create(
-            [
+        if ($idempotencyKey !== null) {
+            $mollieInstance->setIdempotencyKey($idempotencyKey);
+        }
+        try {
+            $molliePayment = $mollieInstance->payments->create([
                 'amount' => [
                     'currency' => $amount->currency->toString(),
                     // Mollie expects a fixed two-decimal string. Passing a float can
@@ -102,18 +120,26 @@ final class MollieGateway implements PaymentGateway
                     'customer_email' => $booking->email->toString(),
                 ],
                 'sequenceType' => 'oneoff',
-            ]
-        );
+            ]);
+        } finally {
+            $mollieInstance->resetIdempotencyKey();
+        }
 
-        return Transaction::forPaymentService(
-            bookingId: $booking->id,
+        $checkoutUrl = $molliePayment->getCheckoutUrl();
+        $transaction = new Transaction(
+            id: null,
+            bookingId: $booking->id ?? throw new \LogicException('Cannot charge an unsaved booking.'),
             amount: $amount,
-            externalId: $molliePayment->id,
-            checkoutUrl: Uri::parse($molliePayment->getCheckoutUrl()),
-			gatewayUrl: Uri::parse('https://www.mollie.com/dashboard/payments/' . $molliePayment->id),
             gateway: 'mollie',
+            status: \Contexis\Events\Payment\Domain\Enums\TransactionStatus::PENDING,
+            createdAt: new \DateTimeImmutable(),
+            externalId: $molliePayment->id,
+            checkoutUrl: $checkoutUrl === null ? null : Uri::parse($checkoutUrl),
+            gatewayUrl: Uri::parse('https://www.mollie.com/dashboard/payments/' . $molliePayment->id),
             expiresAt: $this->resolveExpiresAt($molliePayment),
         );
+
+        return $this->mapMolliePaymentToTransaction($transaction, $molliePayment);
     }
 
     public function cancelPayment(Transaction $transaction): Transaction

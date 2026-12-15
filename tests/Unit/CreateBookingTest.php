@@ -63,6 +63,8 @@ function makeCreateBookingUseCase(
     $transactionRepository = Mockery::mock(TransactionRepository::class);
     $transactionRepository->allows('save');
     $transactionRepository->allows('deleteByBookingId');
+    $transactionRepository->allows('findByBookingId')->andReturn(\Contexis\Events\Payment\Domain\TransactionCollection::empty());
+    $transactionRepository->allows('findByExternalId')->andReturn(null);
 
     $couponRepository = $testCouponRepository ?? Mockery::mock(CouponRepository::class);
     if ($testCouponRepository === null) {
@@ -852,6 +854,7 @@ function testBookingCoupon(
     ?int $limit = null,
     ?int $used = null,
     \Contexis\Events\Shared\Domain\ValueObjects\Status $status = \Contexis\Events\Shared\Domain\ValueObjects\Status::Published,
+    int $value = 100,
 ): \Contexis\Events\Payment\Domain\Coupon {
     return new \Contexis\Events\Payment\Domain\Coupon(
         id: new \Contexis\Events\Payment\Domain\CouponId(44),
@@ -859,7 +862,7 @@ function testBookingCoupon(
         code: new \Contexis\Events\Payment\Domain\CouponCode('TESTCODE'),
         name: 'Test',
         discountType: \Contexis\Events\Payment\Domain\DiscountType::PERCENTAGE,
-        value: 100,
+        value: $value,
         validFrom: $starts,
         expiresAt: $ends,
         usageLimit: $limit,
@@ -1009,3 +1012,36 @@ test('a fixed coupon cannot reduce a donation, including with free tickets', fun
     expect($summary->discountAmount->toInt())->toBe($ticketAmount)
         ->and($summary->finalPrice->toInt())->toBe(500);
 })->with([0, 1000]);
+
+test('discounted Mollie-style payments preserve both coupon and payment reservation', function (): void {
+    $event = FakeEventFactory::create(1210);
+    $bookings = FakeBookingRepository::empty();
+    $coupon = testBookingCoupon(value: 50);
+    $coupons = Mockery::mock(CouponRepository::class);
+    $coupons->allows('findByCode')->with('TESTCODE')->andReturn($coupon);
+    $gateway = Mockery::mock(\Contexis\Events\Payment\Domain\PaymentGateway::class, \Contexis\Events\Payment\Domain\ReservesBookingCapacity::class);
+    $gateway->allows('getId')->andReturn('reserved');
+    $gateway->allows('reservationMinutes')->andReturn(30);
+    $gateway->expects('initiateReservedPayment')->once()->andReturnUsing(
+        static function ($booking, $amount, $attempt): Transaction {
+            expect($booking->paymentReservationEndsAt->format('Y-m-d H:i:s'))->toBe('2026-03-10 10:30:00')
+                ->and($booking->coupon?->id->toInt())->toBe(44)
+                ->and($attempt)->toBe(0);
+            return Transaction::forPaymentService($booking->id, $amount, 'payment-test',
+                Uri::parse('https://example.test/checkout'), 'reserved', Uri::parse('https://example.test/payment'));
+        },
+    );
+    $useCase = makeCreateBookingUseCase(
+        FakeEventRepository::one($event), $bookings, FakeTokenStore::withToken(tokenFor($event->id->toInt())),
+        gatewayRepository: FakeGatewayRepository::withGateways([$gateway]), testCouponRepository: $coupons,
+    );
+    $result = $useCase->execute(new CreateBookingRequest(
+        eventId: $event->id, registration: registrationPayload(), attendees: attendeePayload($event->tickets->getTicketIds()[0]),
+        gateway: 'reserved', token: 'valid-token', couponCode: 'TESTCODE',
+    ));
+    $booking = $bookings->findByReference($result->reference->toString());
+    expect($booking->coupon?->id->toInt())->toBe(44)
+        ->and($booking->paymentReservationEndsAt->format('Y-m-d H:i:s'))->toBe('2026-03-10 10:30:00')
+        ->and($booking->paymentAttemptInProgress)->toBeNull()
+        ->and($booking->priceSummary->finalPrice->toInt())->toBe(750);
+});

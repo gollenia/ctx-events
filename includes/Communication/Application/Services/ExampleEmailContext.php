@@ -18,7 +18,9 @@ use Contexis\Events\Event\Domain\Ticket;
 use Contexis\Events\Event\Domain\TicketCollection;
 use Contexis\Events\Event\Domain\ValueObjects\EventId;
 use Contexis\Events\Event\Domain\ValueObjects\EventViewConfig;
+use Contexis\Events\Event\Domain\ValueObjects\EventForms;
 use Contexis\Events\Event\Domain\ValueObjects\TicketId;
+use Contexis\Events\Form\Domain\FormId;
 use Contexis\Events\Booking\Domain\ValueObjects\BookingId;
 use Contexis\Events\Booking\Domain\ValueObjects\BookingStatus;
 use Contexis\Events\Payment\Domain\Transaction;
@@ -50,6 +52,7 @@ final class ExampleEmailContext
             startDate: $now->modify('+30 days')->setTime(10, 0), endDate: $now->modify('+30 days')->setTime(16, 0),
             createdAt: $now, eventViewConfig: new EventViewConfig(), authorId: AuthorId::from(1),
             tickets: TicketCollection::from($ticket), currency: $price->currency,
+            forms: new EventForms(bookingForm: null, attendeeForm: FormId::from(1)),
         );
         $total = Price::from(5000, $price->currency);
         $booking = Booking::createPending(

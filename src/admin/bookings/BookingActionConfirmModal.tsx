@@ -1,8 +1,9 @@
 import type { DataTableAction } from '@events/datatable/types';
-import { CheckboxControl, TextareaControl } from '@wordpress/components';
+import { CheckboxControl } from '@wordpress/components';
 import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import ActionModal from '../shared/ActionModal';
+import CancellationReasonControl from './CancellationReasonControl';
 
 type BookingAction = DataTableAction & {
 	confirmText: string;
@@ -83,12 +84,7 @@ const BookingActionConfirmModal = ({
 						disabled={isSubmitting}
 					/>
 					{bookingAction.id === 'cancel' ? (
-						<TextareaControl
-							label={__('Cancellation reason', 'ctx-events')}
-							help={__(
-								'Optional. Available in email templates via {{booking.cancellation_reason}}.',
-								'ctx-events',
-							)}
+						<CancellationReasonControl
 							value={cancellationReason}
 							onChange={setCancellationReason}
 							disabled={isSubmitting}

@@ -30,7 +30,7 @@ final class CheckTicketAvailibility
 			
             $free = $ticketCollection->getFreeSpacesForTicket($ticketId, $bookingsMap);
 
-			if ($free < $requestedCount) {
+			if ($free !== null && $free < $requestedCount) {
 				throw new \DomainException(
 					"Ticket '{$ticket->name}' has only {$free} free space(s) left, {$requestedCount} requested."
 				);

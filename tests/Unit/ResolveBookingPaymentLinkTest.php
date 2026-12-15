@@ -34,7 +34,7 @@ function makeResolvePaymentLinkClock(string $now = '2026-03-18 12:00:00'): Clock
     return $clock;
 }
 
-function makePaidOnlineBooking(): Booking
+function makePaidOnlineBooking(?AttendeeCollection $attendees = null): Booking
 {
     return new Booking(
         reference: BookingReference::fromString('BOOK-3001'),
@@ -52,7 +52,7 @@ function makePaidOnlineBooking(): Booking
             'first_name' => 'Erika',
             'last_name' => 'Muster',
         ]),
-        attendees: AttendeeCollection::empty(),
+        attendees: $attendees ?? AttendeeCollection::empty(),
         gateway: 'mollie',
         coupon: null,
         transactions: null,
@@ -96,7 +96,7 @@ test('reuses latest pending online transaction when it is still valid', function
         ->and($resolved->checkoutUrl?->toString())->toBe('https://checkout.example.test/reuse');
 });
 
-test('creates a new transaction when the latest online payment is expired', function () {
+test('only starts a new checkout after Mollie confirms that the previous one expired', function (bool $confirmedExpired) {
     $bookingRepository = FakeBookingRepository::empty();
     $booking = makePaidOnlineBooking();
     $bookingId = $bookingRepository->save($booking);
@@ -125,7 +125,8 @@ test('creates a new transaction when the latest online payment is expired', func
 
     $gateway = new FakePaymentGateway(
         id: 'mollie',
-        verifyPaymentUsing: static fn(Transaction $transaction): Transaction => $transaction,
+        verifyPaymentUsing: static fn(Transaction $transaction): Transaction =>
+            $confirmedExpired ? $transaction->expire() : $transaction,
         initiatePaymentUsing: static fn(Booking $resolvedBooking): Transaction => $newTransaction,
     );
 
@@ -136,12 +137,19 @@ test('creates a new transaction when the latest online payment is expired', func
         clock: makeResolvePaymentLinkClock(),
     );
 
+    if (!$confirmedExpired) {
+        expect(fn () => $useCase->execute($booking->reference->toString()))
+            ->toThrow(DomainException::class, 'The previous payment is still being processed.');
+        expect($transactionRepository->findByExternalId('tr_new_payment'))->toBeNull();
+        return;
+    }
+
     $resolved = $useCase->execute($booking->reference->toString());
 
     expect($transactionRepository->findByExternalId('tr_old_expired')?->status)->toBe(TransactionStatus::EXPIRED)
         ->and($resolved->externalId)->toBe('tr_new_payment')
         ->and($transactionRepository->findByExternalId('tr_new_payment'))->not->toBeNull();
-});
+})->with([true, false]);
 
 test('throws when the booking already has a paid online transaction', function () {
     $bookingRepository = FakeBookingRepository::empty();
@@ -214,4 +222,97 @@ test('sends a payment-link email for a pending online booking', function () {
     expect($response->transaction->externalId)->toBe('tr_payment_link_email')
         ->and($emailTrigger->lastCall()['trigger'] ?? null)->toBe(EmailTrigger::BOOKING_PAYMENT_LINK)
         ->and($emailTrigger->lastCall()['bookingId'] ?? null)->toBe($bookingId);
+});
+
+test('renews the same expired booking only when its places are available', function (bool $hasCapacity) {
+    $event = \Tests\Support\FakeEventFactory::create(2, [
+        \Contexis\Events\Event\Infrastructure\EventMeta::BOOKING_CAPACITY => $hasCapacity ? 3 : 1,
+    ]);
+    $ticket = $event->tickets->first();
+    $attendees = AttendeeCollection::from(
+        new \Contexis\Events\Booking\Domain\Attendee($ticket->id, $ticket->price, null),
+        new \Contexis\Events\Booking\Domain\Attendee($ticket->id, $ticket->price, null),
+    );
+    $booking = makePaidOnlineBooking($attendees)
+        ->withBookingStatus(BookingStatus::EXPIRED)
+        ->withPaymentReservation(new DateTimeImmutable('2026-03-16 11:30:00'));
+    $bookings = FakeBookingRepository::empty();
+    $bookingId = $bookings->save($booking);
+    $transactions = FakeTransactionRepository::empty();
+    $gateway = Mockery::mock(
+        \Contexis\Events\Payment\Domain\PaymentGateway::class,
+        \Contexis\Events\Payment\Domain\ReservesBookingCapacity::class,
+    );
+    $gateway->allows('getId')->andReturn('mollie');
+    $checkout = Transaction::forPaymentService(
+        $bookingId,
+        $booking->priceSummary->finalPrice,
+        'tr_renewed',
+        Uri::parse('https://checkout.example.test/renewed'),
+        'mollie',
+        Uri::parse('https://gateway.example.test/pay/tr_renewed'),
+    );
+    if ($hasCapacity) {
+        $gateway->expects('reservationMinutes')->andReturn(30);
+        $gateway->expects('initiateReservedPayment')
+            ->withArgs(fn (Booking $pending, Price $price, int $attempt): bool =>
+                $bookings->find($bookingId)->status === BookingStatus::PENDING
+                && $pending->reference === $booking->reference && $attempt === 0)
+            ->andReturn($checkout);
+    } else {
+        $gateway->shouldNotReceive('initiateReservedPayment');
+    }
+    $resolve = new ResolveBookingPaymentLink(
+        $bookings,
+        $transactions,
+        FakeGatewayRepository::withGateways([$gateway]),
+        makeResolvePaymentLinkClock('2026-03-16 12:00:00'),
+        eventRepository: \Tests\Support\FakeEventRepository::one($event),
+    );
+
+    if (!$hasCapacity) {
+        expect(fn () => $resolve->execute($booking->reference->toString(), allowRenewal: true))
+            ->toThrow(DomainException::class, 'The booked places are no longer available.');
+        expect($bookings->find($bookingId)->status)->toBe(BookingStatus::EXPIRED);
+        return;
+    }
+
+    expect($resolve->execute($booking->reference->toString(), allowRenewal: true)->externalId)->toBe('tr_renewed');
+    expect($bookings->find($bookingId)->paymentReservationEndsAt?->format('H:i'))->toBe('12:30');
+})->with([true, false]);
+
+test('replays the recorded Mollie attempt after a checkout creation timeout', function () {
+    $bookings = FakeBookingRepository::empty();
+    $booking = makePaidOnlineBooking()->withPaymentReservation(new DateTimeImmutable('2026-03-18 12:30:00'));
+    $id = $bookings->save($booking);
+    $transactions = FakeTransactionRepository::empty();
+    $gateway = Mockery::mock(
+        \Contexis\Events\Payment\Domain\PaymentGateway::class,
+        \Contexis\Events\Payment\Domain\ReservesBookingCapacity::class,
+    );
+    $gateway->allows('getId')->andReturn('mollie');
+    $checkout = Transaction::forPaymentService(
+        $id,
+        $booking->priceSummary->finalPrice,
+        'tr_recovered',
+        Uri::parse('https://checkout.example.test/recovered'),
+        'mollie',
+        Uri::parse('https://gateway.example.test/pay/tr_recovered'),
+    );
+    $attempt = fn ($pending, $amount, $attempt) => $attempt === 0 && $bookings->find($id)?->paymentAttemptInProgress === 0;
+    $gateway->expects('initiateReservedPayment')->withArgs($attempt)->ordered()->andThrow(new RuntimeException('Timeout'));
+    $gateway->expects('initiateReservedPayment')->withArgs($attempt)->ordered()->andReturn($checkout);
+
+    $resolve = new ResolveBookingPaymentLink(
+        $bookings,
+        $transactions,
+        FakeGatewayRepository::withGateways([$gateway]),
+        makeResolvePaymentLinkClock(),
+    );
+
+    expect(fn () => $resolve->execute($booking->reference->toString()))->toThrow(RuntimeException::class, 'Timeout');
+    expect($bookings->find($id)?->paymentAttemptInProgress)->toBe(0);
+    expect($resolve->execute($booking->reference->toString())->externalId)->toBe('tr_recovered');
+    expect($bookings->find($id)?->paymentAttemptInProgress)->toBeNull();
+    expect($transactions->findByBookingId($id))->toHaveCount(1);
 });

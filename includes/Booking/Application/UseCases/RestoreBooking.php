@@ -23,10 +23,21 @@ final class RestoreBooking implements BookingAction
         private SyncOfflineTransactionForBookingAction $transactionSync,
         private Clock $clock,
         private CurrentActorProvider $currentActorProvider,
+        private ?\Contexis\Events\Booking\Application\Contracts\BookingCapacityLock $capacityLock = null,
     ) {
     }
 
     public function execute(BookingActionRequest $request): BookingEmailResult
+    {
+        $booking = $this->repository->findByReference($request->reference);
+        if ($booking === null || $this->capacityLock === null) {
+            return $this->apply($request);
+        }
+
+        return $this->capacityLock->run($booking->eventId, fn () => $this->apply($request));
+    }
+
+    private function apply(BookingActionRequest $request): BookingEmailResult
     {
         $booking = $this->repository->findByReference($request->reference);
 

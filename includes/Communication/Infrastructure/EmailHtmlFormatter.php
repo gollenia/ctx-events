@@ -23,6 +23,9 @@ final readonly class EmailHtmlFormatter
         $body = EmailLayout::compose($this->options->layout(), $content, $logo !== null);
         $html = '<!doctype html><html><head><meta charset="UTF-8"></head>' . $body . '</html>';
         $css = $this->options->css();
+        if ($email->isHtml) {
+            $css = 'p { margin: 0 0 12px; }' . "\n" . $css;
+        }
 
         if (trim($css) === '') {
             return $html;
@@ -37,6 +40,6 @@ final readonly class EmailHtmlFormatter
 
     public function usesLogo(): bool
     {
-        return str_contains($this->options->layout(), '{{logo}}');
+        return EmailLayout::hasLogoPlaceholder($this->options->layout());
     }
 }

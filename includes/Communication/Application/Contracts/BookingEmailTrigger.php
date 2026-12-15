@@ -14,5 +14,6 @@ interface BookingEmailTrigger
         EmailTrigger $trigger,
         BookingId $bookingId,
         ?string $cancellationReason = null,
+        ?\Contexis\Events\Shared\Domain\ValueObjects\Price $cancellationFee = null,
     ): BookingEmailResult;
 }

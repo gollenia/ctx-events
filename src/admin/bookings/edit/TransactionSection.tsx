@@ -54,6 +54,9 @@ const TransactionSection = ({
 		booking.gatewaySupportsCheckoutLink &&
 		booking.price.finalPrice.amountCents > 0 &&
 		booking.status === 1;
+	const canSendPaymentLink =
+		canResolvePaymentLink ||
+		(booking.gateway === 'mollie' && booking.gatewaySupportsCheckoutLink && booking.status === 4);
 	const transactionFields: SmallDataTableField<BookingTransactionResource>[] = [
 		{
 			id: 'amount',
@@ -144,28 +147,28 @@ const TransactionSection = ({
 			<PanelBody>
 				<div className="booking-edit__section-header">
 					{canResolvePaymentLink && (
-						<>
-							<button
-								type="button"
-								className="components-button is-secondary"
-								onClick={handleResolvePaymentLink}
-								disabled={isResolvingPaymentLink || isSendingPaymentLink}
-							>
-								{isResolvingPaymentLink
-									? __('Resolving…', 'ctx-events')
-									: __('Get payment link', 'ctx-events')}
-							</button>
-							<button
-								type="button"
-								className="components-button is-primary"
-								onClick={handleSendPaymentLink}
-								disabled={isResolvingPaymentLink || isSendingPaymentLink}
-							>
-								{isSendingPaymentLink
-									? __('Sending…', 'ctx-events')
-									: __('Send payment link', 'ctx-events')}
-							</button>
-						</>
+						<button
+							type="button"
+							className="components-button is-secondary"
+							onClick={handleResolvePaymentLink}
+							disabled={isResolvingPaymentLink || isSendingPaymentLink}
+						>
+							{isResolvingPaymentLink
+								? __('Resolving…', 'ctx-events')
+								: __('Get payment link', 'ctx-events')}
+						</button>
+					)}
+					{canSendPaymentLink && (
+						<button
+							type="button"
+							className="components-button is-primary"
+							onClick={handleSendPaymentLink}
+							disabled={isResolvingPaymentLink || isSendingPaymentLink}
+						>
+							{isSendingPaymentLink
+								? __('Sending…', 'ctx-events')
+								: __('Send payment link', 'ctx-events')}
+						</button>
 					)}
 				</div>
 

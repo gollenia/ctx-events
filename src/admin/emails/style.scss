@@ -20,3 +20,14 @@
 		left: 0;
 	}
 }
+
+// WordPress hides list-table actions on narrow screens.
+#ctx-email-admin .tablenav.top .actions {
+	display: block;
+}
+
+#ctx-email-admin .wp-list-table .ctx-email-template-icon {
+	width: 3rem;
+	text-align: center;
+	vertical-align: middle;
+}

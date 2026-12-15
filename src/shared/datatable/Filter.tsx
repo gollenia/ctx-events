@@ -35,7 +35,11 @@ const Filter = ({ fields, view, onChangeView }: DataFilterProps) => {
 		onChangeView({ filters: nextFilters });
 	};
 
-	const renderInput = (fieldId: string, filterConfig: DataFilterConfig) => {
+	const renderInput = ({
+		id: fieldId,
+		label,
+		filterBy: filterConfig,
+	}: FilterableField) => {
 		const currentFilterValue =
 			view.filters?.find((filters) => filters.field === fieldId)?.value || '';
 
@@ -49,6 +53,7 @@ const Filter = ({ fields, view, onChangeView }: DataFilterProps) => {
 					<select
 						key={fieldId}
 						name={fieldId}
+						aria-label={label}
 						value={currentFilterValue.toString()}
 						onChange={(e) => onChangeFilter(fieldId, e.target.value)}
 						className="postform"
@@ -88,9 +93,7 @@ const Filter = ({ fields, view, onChangeView }: DataFilterProps) => {
 	return (
 		<div className="tablenav top">
 			<div className="alignleft actions bulkactions">
-				{filterableFields.map((field: FilterableField) =>
-					renderInput(field.id, field.filterBy),
-				)}
+				{filterableFields.map(renderInput)}
 			</div>
 			<Search view={view} onChangeView={onChangeView} />
 		</div>

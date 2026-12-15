@@ -63,7 +63,7 @@ final readonly class ResolveEmailPaymentInformation
     {
         try {
             return $this->resolveBookingPaymentLink->execute($booking->reference->toString());
-        } catch (\DomainException) {
+        } catch (\Exception) {
             return null;
         }
     }

@@ -32,16 +32,28 @@ final class CancelBookingAttendee
         private CurrentActorProvider $currentActorProvider,
         private BookingEmailTrigger $bookingEmailTrigger,
         private ?SynchronizeBookingPaymentBalance $paymentBalanceSynchronizer = null,
+        private ?\Contexis\Events\Booking\Application\Contracts\BookingCapacityLock $capacityLock = null,
     ) {
     }
 
     public function execute(CancelBookingAttendeeRequest $request): BookingEmailResult
     {
         $booking = $this->bookingRepository->findByReference($request->reference);
+        $cancel = fn (): BookingEmailResult => $this->cancel($request);
+        return $booking === null || $this->capacityLock === null
+            ? $cancel()
+            : $this->capacityLock->run($booking->eventId, $cancel);
+    }
+
+    private function cancel(CancelBookingAttendeeRequest $request): BookingEmailResult
+    {
+        $booking = $this->bookingRepository->findByReference($request->reference);
 
         if ($booking === null) {
             throw new \DomainException('Booking not found.');
         }
+
+        $booking->ensureAttendeesCanBeChanged();
 
         $attendeeId = AttendeeId::from($request->attendeeId);
         if ($attendeeId === null) {
@@ -93,6 +105,7 @@ final class CancelBookingAttendee
                     'Attendee %d cancelled',
                     $request->attendeeId
                 ),
+                cancellationReason: $request->cancellationReason,
             ));
 
         $this->bookingRepository->update($updatedBooking);
@@ -106,6 +119,8 @@ final class CancelBookingAttendee
         $emailResult = $this->bookingEmailTrigger->trigger(
             EmailTrigger::TICKET_CANCELLED,
             $bookingId,
+            $request->cancellationReason,
+            cancellationFee: $cancelledAttendee->ticketPrice,
         );
         $logEntries = BookingEmailWarnings::appendToLogEntries(
             $updatedBooking->logEntries,
