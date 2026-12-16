@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.5.1
+
+### Changed
+
+- Include the event title, ticket count, booking name and booking reference in new Mollie payment descriptions.
+
 ## 1.5.0
 
 ### Changed

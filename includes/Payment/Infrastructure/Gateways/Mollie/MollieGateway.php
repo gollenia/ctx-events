@@ -108,7 +108,7 @@ final class MollieGateway implements PaymentGateway, ReservesBookingCapacity
                     // lose trailing zeroes (or, worse, expose floating point artefacts).
                     'value' => number_format($amount->toFloat(), 2, '.', ''),
                 ],
-                'description' => sprintf('Booking #%s', $reference),
+                'description' => MolliePaymentDescription::forBooking($booking),
                 'redirectUrl' => BookingReturnLink::forReference($reference),
                 // Keep the classic payment webhook active as a reliable fallback
                 // alongside the configured, signed Next-gen webhook subscription.
