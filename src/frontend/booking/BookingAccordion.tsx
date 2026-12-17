@@ -32,7 +32,7 @@ type Props = {
 	onTicketChange: (ticketId: string, count: number) => void;
 	onTicketsDone: () => void;
 	onAttendeesDone: (attendees: AttendeePayload[]) => void;
-	onAttendeeRemove: (index: number) => void;
+	onAttendeeRemove: (remaining: AttendeePayload[]) => void;
 	onRegistrationDone: (registration: Record<string, unknown>) => void;
 	onSubmit: (payload: {
 		token: string;

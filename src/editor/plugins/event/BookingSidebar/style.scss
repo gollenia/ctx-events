@@ -23,35 +23,26 @@
 	max-width: 1320px;
 }
 
+.events-booking-mail-settings-content {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 16px;
+}
+
+.events-booking-mail-settings-close {
+	justify-self: end;
+}
+
 .events-booking-mail-settings-list {
 	.ctx-datatable {
-		padding: 0;
-	}
-
-	.wp-list-table .check-column,
-	.wp-list-table th.check-column,
-	.wp-list-table td.check-column,
-	.wp-list-table .column-cb,
-	.wp-list-table th.column-cb,
-	.wp-list-table td.column-cb {
-		display: none !important;
-		width: 0 !important;
+		// The shared table sets its page padding inline.
 		padding: 0 !important;
-	}
-
-	.wp-list-table input[type='checkbox'] {
-		display: none !important;
 	}
 
 	td.column-title,
 	th.column-title {
 		padding-left: 12px;
 	}
-}
-
-.events-booking-mail-table__trigger {
-	font-family: ui-monospace, sfmono-regular, sf mono, menlo, monospace;
-	font-size: 11px;
 }
 
 .events-booking-mail-table__badge {

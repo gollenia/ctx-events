@@ -4,6 +4,11 @@ declare(strict_types=1);
 namespace Contexis\Events\Booking\Application\UseCases;
 
 use Contexis\Events\Booking\Application\DTOs\CreateBookingRequest;
+use Contexis\Events\Booking\Application\DTOs\BookingReminder;
+use Contexis\Events\Communication\Domain\Enums\EmailTarget;
+use Contexis\Events\Booking\Application\DTOs\ExistingBookingNotice;
+use Contexis\Events\Booking\Application\Services\CheckExistingBooking;
+use Contexis\Events\Event\Domain\Enums\BookingDenyReason;
 use Contexis\Events\Booking\Application\Contracts\BookingCapacityLock;
 use Contexis\Events\Booking\Application\DTOs\CreateBookingResponse;
 use Contexis\Events\Booking\Application\Contracts\BookingReferenceSettingsProvider;
@@ -61,16 +66,24 @@ final class CreateBooking
         private CouponEligibility $couponEligibility,
 		private BookingTokenValidator $tokenValidator,
 		private FormRepository $formRepository,
+        private CheckExistingBooking $existingBooking,
         private ?BookingCapacityLock $capacityLock = null,
     ) {}
 
-    public function execute(CreateBookingRequest $request): CreateBookingResponse
+    public function execute(CreateBookingRequest $request): CreateBookingResponse|ExistingBookingNotice
     {
-        $create = fn (): CreateBookingResponse => $this->create($request);
-        return $this->capacityLock === null ? $create() : $this->capacityLock->run($request->eventId, $create);
+        $create = fn () => $this->create($request);
+        $result = $this->capacityLock === null ? $create() : $this->capacityLock->run($request->eventId, $create);
+        if (!$result instanceof BookingReminder) {
+            return $result;
+        }
+
+        // Claim the reminder under the capacity lock, but release it before sending mail.
+        $this->bookingEmailTrigger->trigger($result->trigger, $result->bookingId, onlyTarget: EmailTarget::CUSTOMER);
+        return ExistingBookingNotice::CHECK_EMAIL;
     }
 
-    private function create(CreateBookingRequest $request): CreateBookingResponse
+    private function create(CreateBookingRequest $request): CreateBookingResponse|ExistingBookingNotice|BookingReminder
     {
 		if ($request->token === null) {
 			throw new \DomainException('Booking token is required.');
@@ -92,7 +105,7 @@ final class CreateBooking
         $ticketBookingsMap = $this->bookingRepository->getTicketBookingsForEvent($request->eventId);
         $decision = $event->canBookAt($now, $ticketBookingsMap);
 
-        if (!$decision->allowed) {
+        if (!$decision->allowed && $decision->reason !== BookingDenyReason::SOLD_OUT) {
             throw new \DomainException('Event is not bookable: ' . $decision->reason->name);
         }
 
@@ -104,6 +117,20 @@ final class CreateBooking
         $availableTickets = $event->tickets;
         $attendeePayloads = $this->validateAttendeeAgeLimits($request->attendees, $event);
         $attendees = $this->attendeeFactory->fromPayload($attendeePayloads, $availableTickets);
+
+        $registration = new RegistrationData($request->registration);
+        $email = $registration->requireEmail();
+        $name = $registration->requirePersonName();
+
+        if ($event->forms->hasAttendeeForm()) {
+            $notice = $this->existingBooking->check($event->id, $email, $attendees);
+            if ($notice !== null) {
+                return $notice;
+            }
+        }
+        if (!$decision->allowed) {
+            throw new \DomainException('Event is not bookable: ' . $decision->reason->name);
+        }
 
         $this->checkTicketAvailibility->perform($attendees, $ticketBookingsMap, $availableTickets, $now);
 
@@ -119,9 +146,6 @@ final class CreateBooking
 			currency: $currency,
 		);
 
-        $registration = new RegistrationData($request->registration);
-        $email = $registration->requireEmail();
-        $name = $registration->requirePersonName();
         $gateway = null;
         if (!$priceSummary->isFree()) {
             $gateway = $this->gatewayRepository->find($request->gateway);

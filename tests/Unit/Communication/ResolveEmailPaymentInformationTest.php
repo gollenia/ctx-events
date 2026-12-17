@@ -286,7 +286,7 @@ test('renders a durable booking payment link instead of the Mollie checkout URL'
     );
 
     expect($rendered->html)
-        ->toContain('https://events.example.test/?ctx_events_booking_payment=BOOK-PAYMENT-1')
+        ->toContain('<a href="https://events.example.test/?ctx_events_booking_payment=BOOK-PAYMENT-1" class="button">Complete your payment</a>')
         ->not->toContain('www.mollie.com/checkout/short-lived');
 
     $admin = $renderer->render(
@@ -303,6 +303,28 @@ test('renders a durable booking payment link instead of the Mollie checkout URL'
         ->and($admin->inlineAttachments)->toBeEmpty();
 });
 
+test('renders a signed retry link that the mail layout can style', function () {
+    $context = new TriggeredEmailContext(
+        booking: makeEmailPaymentInformationBooking('mollie')->withPaymentReservation(new DateTimeImmutable()),
+        event: FakeEventFactory::create(1),
+        attendees: AttendeeCollection::empty(),
+        transactions: \Contexis\Events\Payment\Domain\TransactionCollection::empty(),
+    );
+    $body = json_encode(['type' => 'doc', 'content' => [['type' => 'paymentRetry']]], JSON_THROW_ON_ERROR);
+    $renderer = new TiptapDocumentRenderer();
+
+    expect($renderer->render($body, $context)->html)
+        ->toContain('&amp;ctx_events_payment_signature=', 'class="button">Retry payment</a>')
+        ->not->toContain('style=');
+});
+
+if (!function_exists('wp_salt')) {
+    function wp_salt(string $scheme): string
+    {
+        return 'test-' . $scheme;
+    }
+}
+
 if (!function_exists('site_url')) {
     function site_url(string $path = ''): string
     {
@@ -317,6 +339,6 @@ if (!function_exists('add_query_arg')) {
             throw new RuntimeException('Unsupported test query arguments.');
         }
 
-        return $url . '?' . rawurlencode($key) . '=' . rawurlencode($value ?? '');
+        return $url . (str_contains($url, '?') ? '&' : '?') . rawurlencode($key) . '=' . rawurlencode($value ?? '');
     }
 }

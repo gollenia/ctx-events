@@ -6,6 +6,7 @@ namespace Contexis\Events\Booking\Domain;
 
 use Contexis\Events\Booking\Domain\ValueObjects\BookingCode;
 use Contexis\Events\Booking\Domain\Enums\AttendeeStatus;
+use Contexis\Events\Booking\Domain\Enums\RegistrationMatch;
 use Contexis\Events\Booking\Domain\ValueObjects\BookingId;
 use Contexis\Events\Booking\Domain\ValueObjects\BookingNotesCollection;
 use Contexis\Events\Booking\Domain\ValueObjects\BookingReference;
@@ -46,6 +47,20 @@ final readonly class Booking
         public ?DateTimeImmutable $paymentReservationEndsAt = null,
         public ?int $paymentAttemptInProgress = null,
     ) {
+    }
+
+    public function registrationMatch(Email $email, AttendeeCollection $requested): RegistrationMatch
+    {
+        if (!in_array($this->status, [BookingStatus::PENDING, BookingStatus::APPROVED], true)
+            || strcasecmp($email->toString(), $this->email->toString()) !== 0) {
+            return RegistrationMatch::NONE;
+        }
+
+        return match ($this->attendees->countMatchingPeople($requested)) {
+            0 => RegistrationMatch::NONE,
+            $requested->count() => RegistrationMatch::ALL_REQUESTED,
+            default => RegistrationMatch::PARTIAL,
+        };
     }
 
 	public static function createPending(

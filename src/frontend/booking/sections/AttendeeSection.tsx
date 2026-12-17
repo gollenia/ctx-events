@@ -21,12 +21,16 @@ type Props = {
 	attendeeForm: BookingFormData;
 	tickets: TicketInfo[];
 	initialAttendees: AttendeePayload[];
-	onRemove: (index: number) => void;
+	onRemove: (remaining: AttendeePayload[]) => void;
 	onNext: (attendees: AttendeePayload[]) => void;
 	eventStartDate: string;
 	minimumAge: number | null;
 	maximumAge: number | null;
 };
+
+function toPayload(entry: AttendeeEntry): AttendeePayload {
+	return { ticket_id: entry.ticketId, metadata: entry.formData };
+}
 
 function buildInitialEntries(
 	tickets: TicketInfo[],
@@ -99,8 +103,7 @@ export function AttendeeSection({
 	}
 
 	function handleRemove(index: number) {
-		setEntries((prev) => prev.filter((entry) => entry.index !== index));
-		onRemove(index);
+		onRemove(entries.filter((entry) => entry.index !== index).map(toPayload));
 	}
 
 	function handleSubmit() {
@@ -114,12 +117,7 @@ export function AttendeeSection({
 		setEntries(updated);
 		if (hasErrors) return;
 
-		const payloads: AttendeePayload[] = entries.map((e) => ({
-			ticket_id: e.ticketId,
-			metadata: e.formData,
-		}));
-
-		onNext(payloads);
+		onNext(entries.map(toPayload));
 	}
 
 	const canContinue = entries.every((entry) =>

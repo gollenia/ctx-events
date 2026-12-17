@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Contexis\Events\Booking\Presentation;
 
 use Contexis\Events\Booking\Application\DTOs\BookingListRequest;
+use Contexis\Events\Booking\Application\DTOs\ExistingBookingNotice;
 use Contexis\Events\Booking\Application\DTOs\CreateBookingRequest;
 use Contexis\Events\Booking\Application\DTOs\AddBookingAttendeeRequest;
 use Contexis\Events\Booking\Application\DTOs\UpdateBookingAttendeeRequest;
@@ -236,6 +237,9 @@ final class BookingController implements RestController
 
         try {
             $response = $this->createBooking->execute($bookingRequest);
+            if ($response instanceof ExistingBookingNotice) {
+                return new \WP_REST_Response(['notice' => $response->value], 200);
+            }
 
             return new \WP_REST_Response(
                 BookingCreatedResource::from(

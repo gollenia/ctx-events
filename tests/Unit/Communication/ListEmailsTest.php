@@ -86,9 +86,10 @@ test('filters emails by target and search', function () {
         target: EmailTarget::ADMIN,
     ));
 
-    expect($result->count())->toBe(1);
-    $first = $result->first();
-    expect($first)->not->toBeNull();
-    assert($first instanceof \Contexis\Events\Communication\Application\DTOs\MailListItem);
-    expect($first->key)->toBe(EmailTemplateKey::ADMIN_BOOKING_CREATED_ONLINE);
+    expect(array_map(static fn ($item) => $item->key, $result->toArray()))
+        ->toEqualCanonicalizing([
+            EmailTemplateKey::ADMIN_BOOKING_CREATED_ONLINE,
+            EmailTemplateKey::ADMIN_BOOKING_CONFIRMED_ONLINE,
+            EmailTemplateKey::ADMIN_BOOKING_PAYMENT_FAILED,
+        ]);
 });

@@ -5817,3 +5817,71 @@ msgstr ""
 #: src/shared/emails/EmailTemplateTransfer.tsx:60
 msgid "Import"
 msgstr ""
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:172
+msgid "Admin: online payment successful"
+msgstr ""
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:173
+msgid "Sent to admins when an online booking is paid in full."
+msgstr ""
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:176
+msgid "Payment received for booking {{booking.reference}}"
+msgstr ""
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:177
+msgid "The booking {{booking.reference}} for {{event.name}} by {{booking.first_name}} {{booking.last_name}} is fully paid. Booking total: {{booking.price}}."
+msgstr ""
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:181
+msgid "Admin: online payment failed"
+msgstr ""
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:182
+msgid "Sent to admins when an online booking expires with an outstanding balance."
+msgstr ""
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:185
+msgid "Payment failed for booking {{booking.reference}}"
+msgstr ""
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:186
+msgid "The booking {{booking.reference}} for {{event.name}} by {{booking.first_name}} {{booking.last_name}} expired before payment was complete. Amount still due: {{booking.amount_due}}."
+msgstr ""
+
+#: build/frontend.js
+msgid "Please check the participants"
+msgstr ""
+
+#: build/frontend.js
+msgid "Please check your inbox"
+msgstr ""
+
+#: build/frontend.js
+msgid "Some participants may already be registered. No new places were reserved. Please register only the additional participants."
+msgstr ""
+
+#: build/frontend.js
+msgid "No new booking was made. Please check your email for your booking details. If you cannot find the email, please contact the organizer."
+msgstr ""
+
+#: build/frontend.js
+msgid "Review participants"
+msgstr ""
+
+#: build/frontend.js
+msgid "Payment reference"
+msgstr ""
+
+#: build/frontend.js
+msgid "Scan with your banking app"
+msgstr ""
+
+#: build/frontend.js
+msgid "Payment status unknown"
+msgstr ""
+
+#: build/frontend.js
+msgid "Please contact the organizer before making another payment."
+msgstr ""

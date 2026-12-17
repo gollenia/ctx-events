@@ -24,6 +24,26 @@ final readonly class Attendee
     ) {
     }
 
+    public function matchesPerson(self $other): bool
+    {
+        if ($this->name === null || $other->name === null || $this->status === AttendeeStatus::CANCELLED) {
+            return false;
+        }
+        $first = self::normalizeName($this->name->firstName);
+        $last = self::normalizeName($this->name->lastName);
+
+        return $first !== '' && $last !== ''
+            && $first === self::normalizeName($other->name->firstName)
+            && $last === self::normalizeName($other->name->lastName)
+            && ($this->birthDate === null || $other->birthDate === null
+                || $this->birthDate->format('Y-m-d') === $other->birthDate->format('Y-m-d'));
+    }
+
+    private static function normalizeName(string $name): string
+    {
+        return mb_strtolower(trim(preg_replace('/\s+/u', ' ', $name) ?? $name));
+    }
+
     public function isActive(): bool
     {
         return $this->status === AttendeeStatus::ACTIVE;

@@ -50,9 +50,14 @@ final readonly class SendBookingEmails implements BookingEmailTrigger
         BookingId $bookingId,
         ?string $cancellationReason = null,
         ?\Contexis\Events\Shared\Domain\ValueObjects\Price $cancellationFee = null,
+        ?EmailTarget $onlyTarget = null,
     ): BookingEmailResult
     {
         $presets = $this->presetProvider->all()->findByTrigger($trigger);
+
+        if ($onlyTarget !== null) {
+            $presets = array_values(array_filter($presets, static fn (EmailTemplatePreset $preset): bool => $preset->definition->target === $onlyTarget));
+        }
 
         if ($presets === []) {
             return BookingEmailResult::empty();

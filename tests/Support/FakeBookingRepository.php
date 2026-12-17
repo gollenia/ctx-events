@@ -71,11 +71,15 @@ final class FakeBookingRepository implements BookingRepository
         return null;
     }
 
-    public function findByEventId(EventId $eventId): BookingCollection
+    public function findByEventId(EventId $eventId, ?Email $email = null): BookingCollection
     {
         $this->lastEventIdArg = $eventId;
 
-        return BookingCollection::from(...$this->bookingsForEvent($eventId));
+        $bookings = $this->bookingsForEvent($eventId);
+        if ($email !== null) {
+            $bookings = array_filter($bookings, static fn (Booking $booking): bool => strcasecmp($booking->email->toString(), $email->toString()) === 0);
+        }
+        return BookingCollection::from(...$bookings);
     }
 
     public function countPending(): int
@@ -107,7 +111,7 @@ final class FakeBookingRepository implements BookingRepository
         $this->update($booking->withPaymentAttemptInProgress($attempt));
     }
 
-    public function renewPaymentReservation(Booking $booking): void
+    public function renewPaymentReservation(Booking $booking, Booking $previous): void
     {
         $this->update($booking);
     }
@@ -122,13 +126,16 @@ final class FakeBookingRepository implements BookingRepository
         $this->bookingsById[$id->toInt()] = $booking->withNotes($notes);
     }
 
-    public function getTicketBookingsForEvent(EventId $eventId, array $ticketIds = []): TicketBookingsMap
+    public function getTicketBookingsForEvent(EventId $eventId, array $ticketIds = [], ?BookingId $excludeBooking = null): TicketBookingsMap
     {
         $this->lastEventIdArg = $eventId;
 
         $counts = $this->initializeCounts($ticketIds);
 
         foreach ($this->bookingsForEvent($eventId) as $booking) {
+            if ($excludeBooking !== null && $booking->id?->equals($excludeBooking)) {
+                continue;
+            }
             foreach ($booking->attendees as $attendee) {
                 if ($attendee->status !== AttendeeStatus::ACTIVE) {
                     continue;

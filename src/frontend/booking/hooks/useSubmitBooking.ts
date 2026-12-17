@@ -3,6 +3,7 @@ import { useState } from '@wordpress/element';
 import type {
 	AttendeePayload,
 	BookingCreatedResponse,
+	ExistingBookingNotice,
 	SubmitResult,
 } from '../types';
 
@@ -26,13 +27,16 @@ export function useSubmitBooking() {
 		setStatus('loading');
 
 		try {
-			const response = await apiFetch<BookingCreatedResponse>({
+			const response = await apiFetch<BookingCreatedResponse | { notice: ExistingBookingNotice }>({
 				path: '/events/v3/bookings',
 				method: 'POST',
 				data: payload,
 			});
 
 			setStatus('done');
+			if ('notice' in response) {
+				return { type: 'existing', notice: response.notice };
+			}
 
 			return {
 				type: 'success',

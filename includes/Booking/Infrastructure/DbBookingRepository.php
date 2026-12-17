@@ -94,11 +94,14 @@ class DbBookingRepository implements BookingRepository
         return $this->bookingHydrator->hydrate($result);
     }
 
-    public function findByEventId(EventId $eventId): BookingCollection
+    public function findByEventId(EventId $eventId, ?Email $email = null): BookingCollection
 	{
 		$table = BookingMigration::getTableName();
-		$sql = "SELECT * FROM $table WHERE event_id = %d";
-		$results = $this->db->getResults($this->db->prepare($sql, $eventId->toInt()), DatabaseOutput::ARRAY_ASSOC);
+        $sql = "SELECT * FROM $table WHERE event_id = %d";
+        $query = $email === null
+            ? $this->db->prepare($sql, $eventId->toInt())
+            : $this->db->prepare($sql . ' AND LOWER(email) = %s', $eventId->toInt(), strtolower($email->toString()));
+        $results = $this->db->getResults($query, DatabaseOutput::ARRAY_ASSOC);
 
 		return $this->bookingCollectionHydrator->hydrate($results);
     }
@@ -219,14 +222,18 @@ class DbBookingRepository implements BookingRepository
         }
     }
 
-    public function renewPaymentReservation(Booking $booking): void
+    public function renewPaymentReservation(Booking $booking, Booking $previous): void
     {
         $id = $booking->id ?? throw new \LogicException('Cannot renew an unsaved booking.');
         $endsAt = $booking->paymentReservationEndsAt ?? throw new \LogicException('Missing reservation deadline.');
         $updated = $this->db->update(BookingMigration::getTableName(), [
             'status' => BookingStatus::PENDING->value,
             'payment_reservation_ends_at' => $endsAt->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
-        ], ['id' => $id->toInt(), 'status' => BookingStatus::EXPIRED->value]);
+        ], [
+            'id' => $id->toInt(),
+            'status' => $previous->status->value,
+            'payment_reservation_ends_at' => $previous->paymentReservationEndsAt?->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
+        ]);
 
         if ($updated !== 1) {
             throw new \RuntimeException('The booking status changed. Please try again.');
@@ -257,12 +264,13 @@ class DbBookingRepository implements BookingRepository
         $this->db->query($sql);
     }
 
-    public function getTicketBookingsForEvent(EventId $eventId, array $ticketIds = []): TicketBookingsMap
+    public function getTicketBookingsForEvent(EventId $eventId, array $ticketIds = [], ?BookingId $excludeBooking = null): TicketBookingsMap
     {
         $expectedTicketIds = $this->normalizeTicketIds($ticketIds);
 
         $attendeeTable = AttendeeMigration::getTableName();
         $bookingTable = BookingMigration::getTableName();
+        $bookingFilterSql = $excludeBooking === null ? '' : ' AND b.id <> %d';
         $ticketFilterSql = '';
 
         if ($expectedTicketIds !== []) {
@@ -281,7 +289,7 @@ class DbBookingRepository implements BookingRepository
 			JOIN {$bookingTable} b ON a.booking_id = b.id
 			WHERE b.event_id = %d
             AND a.status = %s
-			{$ticketFilterSql}
+			{$bookingFilterSql}{$ticketFilterSql}
 			GROUP BY a.ticket_id",
             BookingStatus::PENDING->value,
             BookingStatus::APPROVED->value,
@@ -289,6 +297,7 @@ class DbBookingRepository implements BookingRepository
             BookingStatus::EXPIRED->value,
             $eventId->toInt(),
             'active',
+            ...($excludeBooking === null ? [] : [$excludeBooking->toInt()]),
             ...array_map(static fn (TicketId $ticketId): string => $ticketId->toString(), $expectedTicketIds)
         );
 

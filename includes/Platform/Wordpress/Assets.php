@@ -57,7 +57,7 @@ final class Assets implements Registrar
         wp_enqueue_style(
             'ctx-events-frontend-style',
             PluginInfo::getPluginUrl(self::ASSET_PATH . '/style-frontend.css'),
-            ['wp-ui-v1-style'],
+            ['wp-ui-v1-style', 'wp-ui-v1-card'],
             $script_asset['version'],
             'all'
         );

@@ -94,9 +94,16 @@ final class ResolveBookingPaymentLink
             throw new \DomainException('Booking has already been paid.');
         }
 
-        if ($booking->status === BookingStatus::EXPIRED) {
+        $deadlinePassed = $booking->paymentReservationEndsAt !== null
+            && $booking->paymentReservationEndsAt <= $this->clock->now();
+        // The scheduled reconciliation may not have marked this reservation expired yet.
+        if ($booking->status === BookingStatus::EXPIRED
+            || ($allowRenewal && $deadlinePassed && $booking->status === BookingStatus::PENDING)) {
             if (!$gateway instanceof ReservesBookingCapacity || $booking->paymentReservationEndsAt === null) {
                 throw new \DomainException('This booking must be restored before it can be paid.');
+            }
+            if ($booking->paymentAttemptInProgress !== null) {
+                throw new \DomainException('The previous payment is still being processed.');
             }
             $booking = $this->renewReservation($booking, $gateway);
         }
@@ -124,7 +131,7 @@ final class ResolveBookingPaymentLink
     {
         $now = $this->clock->now();
         $event = $this->eventRepository?->find($booking->eventId);
-        $booked = $this->bookingRepository->getTicketBookingsForEvent($booking->eventId);
+        $booked = $this->bookingRepository->getTicketBookingsForEvent($booking->eventId, excludeBooking: $booking->id);
         $unavailable = 'The booked places are no longer available.';
         if ($event === null || $event->tickets === null || $event->isPast($now)
             || !$event->canBookAt($now, $booked)->allowed
@@ -139,7 +146,7 @@ final class ResolveBookingPaymentLink
 
         $renewed = $booking->withPaymentReservation($now->modify(sprintf('+%d minutes', $gateway->reservationMinutes())))
             ->withBookingStatus(BookingStatus::PENDING);
-        $this->bookingRepository->renewPaymentReservation($renewed);
+        $this->bookingRepository->renewPaymentReservation($renewed, $booking);
         return $renewed;
     }
 

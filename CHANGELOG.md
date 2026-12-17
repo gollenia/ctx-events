@@ -2,6 +2,25 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.6.0
+
+### Added
+
+- Check for duplicate registrations on events with attendee forms, for both online and offline payments. If all requested participants are already registered together, send the customer their booking details by email at most once every five minutes. If only some match, let the customer review the new participant list before submitting again.
+- Add separate admin email templates for online bookings paid in full and online bookings that expire with an outstanding balance.
+
+### Changed
+
+- Show booking results and duplicate notices in a consistent, responsive card. Display bank details beside the QR code on larger screens and above it on narrow screens. Highlight the amount due and the next step for online payments.
+- Let CTX Mailer style payment and retry links with `a.button`.
+- Show email descriptions in the event editor and place the Close button below the template table.
+- Update German translations for Austria, Germany and Switzerland.
+
+### Fixed
+
+- Renew expired online payment reservations from signed payment links when booking is still open and enough places remain, including before scheduled reconciliation runs.
+- Preserve the payment result and signed retry link when the booking form loads after a payment redirect.
+
 ## 1.5.2
 
 ### Changed

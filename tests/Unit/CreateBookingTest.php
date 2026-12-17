@@ -2,6 +2,9 @@
 declare(strict_types=1);
 
 use Contexis\Events\Booking\Application\DTOs\CreateBookingRequest;
+use Contexis\Events\Booking\Application\DTOs\CreateBookingResponse;
+use Contexis\Events\Booking\Application\DTOs\ExistingBookingNotice;
+use Contexis\Events\Booking\Domain\ValueObjects\BookingStatus;
 use Contexis\Events\Booking\Application\DTOs\BookingReferenceSettings;
 use Contexis\Events\Booking\Application\Services\AttendeeFactory;
 use Contexis\Events\Booking\Application\Services\BookingTokenValidator;
@@ -83,7 +86,12 @@ function makeCreateBookingUseCase(
         });
     }
 
+    $bookingEmailTrigger ??= new FakeBookingEmailTrigger();
+    $limit = Mockery::mock(\Contexis\Events\Booking\Application\Contracts\BookingReminderLimit::class);
+    $limit->allows('claim')->andReturn(true, false);
+
     return new CreateBooking(
+        existingBooking: new \Contexis\Events\Booking\Application\Services\CheckExistingBooking($bookingRepository, $limit),
         bookingRepository: $bookingRepository,
         eventRepository: $eventRepository,
         gatewayRepository: $gatewayRepository ?? FakeGatewayRepository::withActiveGateway(),
@@ -94,7 +102,7 @@ function makeCreateBookingUseCase(
         attendeeFactory: new AttendeeFactory(),
         clock: $clock,
         currentActorProvider: new FakeCurrentActorProvider(),
-        bookingEmailTrigger: $bookingEmailTrigger ?? new FakeBookingEmailTrigger(),
+        bookingEmailTrigger: $bookingEmailTrigger,
         checkTicketAvailibility: new CheckTicketAvailibility(),
         calculateBookingPrice: new CalculateBookingPrice(),
         couponRepository: $couponRepository,
@@ -1045,3 +1053,129 @@ test('discounted Mollie-style payments preserve both coupon and payment reservat
         ->and($booking->paymentAttemptInProgress)->toBeNull()
         ->and($booking->priceSummary->finalPrice->toInt())->toBe(750);
 });
+
+test('checks existing participants before starting another checkout', function (
+    string $scenario,
+    BookingStatus $status,
+    ?ExistingBookingNotice $expected,
+    ?EmailTrigger $reminder,
+): void {
+    $event = FakeEventFactory::create(1211, [
+        EventMeta::ATTENDEE_FORM => $scenario === 'without form' ? 0 : 51,
+        EventMeta::BOOKING_CAPACITY => $scenario === 'last place' ? 1 : 10,
+    ]);
+    $bookings = FakeBookingRepository::empty();
+    $emails = new FakeBookingEmailTrigger();
+    $tokens = FakeTokenStore::empty();
+    $gateway = Mockery::mock(\Contexis\Events\Payment\Domain\PaymentGateway::class, \Contexis\Events\Payment\Domain\ReservesBookingCapacity::class);
+    $gateway->allows('getId')->andReturn('mollie');
+    $gateway->allows('reservationMinutes')->andReturn(60);
+    $gateway->shouldReceive('initiateReservedPayment')->times($expected === null ? 2 : 1)
+        ->andReturnUsing(static fn ($booking, $amount) => Transaction::forPaymentService(
+            $booking->id, $amount, 'tr_' . $booking->id, Uri::parse('https://example.test/checkout'),
+            'mollie', Uri::parse('https://example.test/payment'),
+        ));
+    $useCase = makeCreateBookingUseCase(
+        FakeEventRepository::one($event), $bookings, $tokens,
+        gatewayRepository: FakeGatewayRepository::withGateways([$gateway]), bookingEmailTrigger: $emails,
+    );
+    $submit = static function (array $attendees, string $address) use ($event, $tokens, $useCase) {
+        $tokens->save(tokenFor($event->id->toInt()));
+        return $useCase->execute(new CreateBookingRequest(
+            eventId: $event->id, registration: [...registrationPayload(), 'email' => $address],
+            attendees: $attendees, gateway: 'mollie', token: 'valid-token',
+        ));
+    };
+    $child = attendeePayload($event->tickets->getTicketIds()[0])[0];
+    $child['metadata']['birth_date'] = '2017-01-02';
+    $sibling = $child;
+    $sibling['metadata']['first_name'] = 'Lea';
+    $first = $submit($scenario === 'reordered' ? [$child, $sibling] : [$child], 'parent@example.org');
+    $original = $bookings->findByReference($first->reference->toString());
+    $bookings->update($original->withBookingStatus($status));
+    $emails->calls = [];
+
+    $child['metadata']['first_name'] = '  mAX ';
+    if ($scenario === 'different birthday') {
+        $child['metadata']['birth_date'] = '2016-01-02';
+    }
+    $requested = match ($scenario) {
+        'sibling' => [$sibling],
+        'overlap', 'reordered' => [$sibling, $child],
+        default => [$child],
+    };
+    $result = $submit($requested, $scenario === 'different email' ? 'other@example.org' : 'PARENT@example.org');
+    if ($expected === null) {
+        expect($result)->toBeInstanceOf(CreateBookingResponse::class)
+            ->and($bookings->findByEventId($event->id))->toHaveCount(2);
+        return;
+    }
+
+    expect($result)->toBe($expected)
+        ->and($bookings->findByEventId($event->id))->toHaveCount(1)
+        ->and($bookings->find($original->id)->status)->toBe($status);
+    if ($reminder === null) {
+        expect($emails->calls)->toBeEmpty();
+        return;
+    }
+    expect($submit($requested, 'parent@example.org'))->toBe($expected)
+        ->and($emails->calls)->toHaveCount(1)
+        ->and($emails->lastCall()['trigger'])->toBe($reminder)
+        ->and($emails->lastCall()['bookingId'])->toEqual($original->id);
+})->with([
+    ['last place', BookingStatus::PENDING, ExistingBookingNotice::CHECK_EMAIL, EmailTrigger::BOOKING_PAYMENT_LINK],
+    ['confirmed', BookingStatus::APPROVED, ExistingBookingNotice::CHECK_EMAIL, EmailTrigger::BOOKING_CONFIRMED_ONLINE],
+    ['reordered', BookingStatus::PENDING, ExistingBookingNotice::CHECK_EMAIL, EmailTrigger::BOOKING_PAYMENT_LINK],
+    ['overlap', BookingStatus::PENDING, ExistingBookingNotice::OVERLAP, null],
+    ['sibling', BookingStatus::PENDING, null, null],
+    ['different birthday', BookingStatus::PENDING, null, null],
+    ['different email', BookingStatus::PENDING, null, null],
+    ['without form', BookingStatus::PENDING, null, null],
+    ['cancelled', BookingStatus::CANCELED, null, null],
+    ['expired', BookingStatus::EXPIRED, null, null],
+]);
+
+test('recognizes repeat offline and free registrations across sessions', function (
+    int $price, BookingStatus $status, EmailTrigger $expected,
+): void {
+    $event = FakeEventFactory::create(1212, [
+        EventMeta::TICKETS => [[
+            'ticket_id' => 'standard', 'ticket_name' => 'Standard', 'ticket_price' => $price,
+            'ticket_spaces' => 10, 'ticket_enabled' => true,
+            'ticket_start' => '2026-03-01 10:00:00', 'ticket_end' => '2026-03-20 10:00:00',
+        ]],
+    ]);
+    $gateway = new FakePaymentGateway(
+        id: 'offline',
+        initiatePaymentUsing: static fn ($booking): Transaction => Transaction::forBankTransfer(
+            $booking->id, $booking->priceSummary->finalPrice, 'offline',
+        ),
+    );
+    $bookings = FakeBookingRepository::empty();
+    $emails = new FakeBookingEmailTrigger();
+    $submit = static function (string $session) use ($event, $bookings, $emails, $gateway) {
+        $tokens = FakeTokenStore::withToken(tokenFor($event->id->toInt(), $session, $session));
+        $useCase = makeCreateBookingUseCase(
+            FakeEventRepository::one($event), $bookings, $tokens, $session,
+            FakeGatewayRepository::withGateways([$gateway]), $emails,
+        );
+        return $useCase->execute(new CreateBookingRequest(
+            eventId: $event->id, registration: registrationPayload(), attendees: attendeePayload('standard'),
+            gateway: 'offline', token: $session,
+        ));
+    };
+    $first = $submit('desktop');
+    $original = $bookings->findByReference($first->reference->toString());
+    $bookings->update($original->withBookingStatus($status));
+    $emails->calls = [];
+
+    expect($submit('phone'))->toBe(ExistingBookingNotice::CHECK_EMAIL)
+        ->and($bookings->findByEventId($event->id))->toHaveCount(1)
+        ->and($emails->calls)->toHaveCount(1)
+        ->and($emails->lastCall()['trigger'])->toBe($expected);
+})->with([
+    [1500, BookingStatus::PENDING, EmailTrigger::BOOKING_PENDING_MANUAL],
+    [1500, BookingStatus::APPROVED, EmailTrigger::BOOKING_CONFIRMED_MANUAL],
+    [0, BookingStatus::PENDING, EmailTrigger::BOOKING_PENDING_MANUAL],
+    [0, BookingStatus::APPROVED, EmailTrigger::BOOKING_CONFIRMED_MANUAL],
+]);

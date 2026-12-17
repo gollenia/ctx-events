@@ -408,6 +408,28 @@ test.describe('booking app', () => {
 		await expect(page.getByText('Confirm booking')).toBeVisible();
 	});
 
+	test('keeps the failed payment result and signed retry link after loading the event', async ({ page, baseURL }) => {
+		await page.route('**/wp-json/events/v3/events/*/prepare-booking**', (route) =>
+			route.fulfill({ json: paidBookingData }),
+		);
+		const url = new URL(HOST_PAGE, baseURL);
+		url.searchParams.set('ctx_events_booking_reference', 'PAID-98765');
+		url.searchParams.set('ctx_events_payment_status', 'failed');
+		url.searchParams.set('ctx_events_payment_signature', 'test-signature');
+		await page.goto(url.href);
+
+		const result = page.getByTestId('booking-section-success');
+		await expect(result.getByText('Your payment could not be completed')).toBeVisible();
+		await expect(result.getByText('PAID-98765', { exact: true })).toBeVisible();
+		await page.route('**/*ctx_events_booking_payment=*', (route) => route.fulfill({ contentType: 'text/html', body: 'Retry' }));
+		await result.getByRole('button', { name: 'Retry payment' }).click();
+		await page.waitForURL(/ctx_events_booking_payment=/);
+		const params = new URL(page.url()).searchParams;
+		expect(params.get('ctx_events_booking_payment')).toBe('PAID-98765');
+		expect(params.get('ctx_events_payment_signature')).toBe('test-signature');
+		expect(params.has('ctx_events_payment_status')).toBe(false);
+	});
+
 	test('shows the paid booking flow with attendees and payment summary', async ({ page }) => {
 		await openBooking(page, PAID_POST_ID);
 		await selectTicket(page, 'paid-ticket');

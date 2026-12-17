@@ -107,10 +107,15 @@ final class TiptapDocumentRenderer
         }
 
         $url = BookingPaymentLink::signedForReference($context->booking->reference->toString());
+        return $this->renderPaymentLink($url, $this->translate('Retry payment'));
+    }
+
+    private function renderPaymentLink(string $url, string $label): string
+    {
         return sprintf(
-            '<p><a href="%s" style="display:inline-block;padding:10px 16px;background:#1d2327;color:#fff;text-decoration:none;border-radius:4px;">%s</a></p>',
+            '<p><a href="%s" class="button">%s</a></p>',
             htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            htmlspecialchars($this->translate('Retry payment'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+            htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
         );
     }
 
@@ -296,20 +301,12 @@ final class TiptapDocumentRenderer
         $content = '<table style="border-collapse:collapse;width:100%;margin:12px 0;"><tbody>' . implode('', $rows) . '</tbody></table>';
 
         if ($target !== EmailTarget::ADMIN && $transaction->checkoutUrl !== null) {
-            $content .= sprintf(
-                '<p style="margin:16px 0;"><a href="%s" style="display:inline-block;padding:10px 16px;background:#2271b1;color:#ffffff;text-decoration:none;border-radius:3px;">%s</a></p>',
-                // Never mail Mollie's short-lived checkout URL. This stable
-                // booking URL checks the previous transaction when clicked and
-                // creates a replacement payment only when it is no longer usable.
-                htmlspecialchars(
-                    $context->booking->paymentReservationEndsAt !== null
-                        ? BookingPaymentLink::signedForReference($context->booking->reference->toString())
-                        : BookingPaymentLink::forReference($context->booking->reference->toString()),
-                    ENT_QUOTES | ENT_SUBSTITUTE,
-                    'UTF-8',
-                ),
-                htmlspecialchars($this->translate('Complete your payment'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            );
+            // Always email the stable booking link, never the short-lived checkout URL.
+            $reference = $context->booking->reference->toString();
+            $url = $context->booking->paymentReservationEndsAt !== null
+                ? BookingPaymentLink::signedForReference($reference)
+                : BookingPaymentLink::forReference($reference);
+            $content .= $this->renderPaymentLink($url, $this->translate('Complete your payment'));
         }
 
         if ($payment->qrCodePng !== null) {

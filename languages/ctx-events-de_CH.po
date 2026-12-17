@@ -5930,3 +5930,71 @@ msgstr "Zurücksetzen"
 #: src/shared/emails/EmailTemplateTransfer.tsx:60
 msgid "Import"
 msgstr "Importieren"
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:172
+msgid "Admin: online payment successful"
+msgstr "Admin: Online-Zahlung erfolgreich"
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:173
+msgid "Sent to admins when an online booking is paid in full."
+msgstr "Wird an Administratoren gesendet, sobald eine Online-Buchung vollständig bezahlt ist."
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:176
+msgid "Payment received for booking {{booking.reference}}"
+msgstr "Zahlung für Buchung {{booking.reference}} eingegangen"
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:177
+msgid "The booking {{booking.reference}} for {{event.name}} by {{booking.first_name}} {{booking.last_name}} is fully paid. Booking total: {{booking.price}}."
+msgstr "{{booking.first_name}} {{booking.last_name}} hat die Buchung {{booking.reference}} für {{event.name}} vollständig bezahlt. Gesamtbetrag: {{booking.price}}."
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:181
+msgid "Admin: online payment failed"
+msgstr "Admin: Online-Zahlung fehlgeschlagen"
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:182
+msgid "Sent to admins when an online booking expires with an outstanding balance."
+msgstr "Wird an Administratoren gesendet, wenn eine Online-Buchung mit offenem Betrag abläuft."
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:185
+msgid "Payment failed for booking {{booking.reference}}"
+msgstr "Zahlung für Buchung {{booking.reference}} fehlgeschlagen"
+
+#: includes/Communication/Infrastructure/DefaultEmailTemplatePresetProvider.php:186
+msgid "The booking {{booking.reference}} for {{event.name}} by {{booking.first_name}} {{booking.last_name}} expired before payment was complete. Amount still due: {{booking.amount_due}}."
+msgstr "Die Buchung {{booking.reference}} von {{booking.first_name}} {{booking.last_name}} für {{event.name}} ist abgelaufen, bevor die Zahlung abgeschlossen war. Noch offen: {{booking.amount_due}}."
+
+#: build/frontend.js
+msgid "Please check the participants"
+msgstr "Bitte prüfe die Teilnehmerliste"
+
+#: build/frontend.js
+msgid "Please check your inbox"
+msgstr "Bitte prüfe dein E-Mail-Postfach"
+
+#: build/frontend.js
+msgid "Some participants may already be registered. No new places were reserved. Please register only the additional participants."
+msgstr "Einige Personen sind möglicherweise schon angemeldet. Wir haben keine neuen Plätze reserviert. Bitte melde nur die zusätzlichen Personen an."
+
+#: build/frontend.js
+msgid "No new booking was made. Please check your email for your booking details. If you cannot find the email, please contact the organizer."
+msgstr "Wir haben keine neue Buchung angelegt. Die Informationen zu deiner Anmeldung findest du in deinem E-Mail-Postfach. Falls du die E-Mail nicht findest, wende dich bitte an den Veranstalter."
+
+#: build/frontend.js
+msgid "Review participants"
+msgstr "Teilnehmerliste bearbeiten"
+
+#: build/frontend.js
+msgid "Payment reference"
+msgstr "Verwendungszweck"
+
+#: build/frontend.js
+msgid "Scan with your banking app"
+msgstr "Mit der Banking-App scannen"
+
+#: build/frontend.js
+msgid "Payment status unknown"
+msgstr "Zahlungsstatus unbekannt"
+
+#: build/frontend.js
+msgid "Please contact the organizer before making another payment."
+msgstr "Bitte wende dich an den Veranstalter, bevor du erneut zahlst."

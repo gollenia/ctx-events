@@ -40,6 +40,8 @@ Release builds must include both `vendor/` and `build/`; they contain the PHP de
 
 For a shared email layout, CSS and logo, install and activate [CTX Mailer](https://github.com/gollenia/ctx-mailer/releases). On activation, CTX Mailer copies any existing Events email design settings. Without it, Events sends the email content through WordPress without that shared layout.
 
+Style payment and retry links with `a.button` in the CTX Mailer CSS settings. Without a matching rule, these appear as regular links.
+
 ### Development
 
 Clone the repository into the WordPress plugins directory, then install and build its dependencies:

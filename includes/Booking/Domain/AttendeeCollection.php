@@ -39,6 +39,20 @@ final readonly class AttendeeCollection extends Collection
 		return $counts;
 	}
 
+    public function countMatchingPeople(self $requested): int
+    {
+        $remaining = $this->items;
+        $matches = 0;
+        foreach ($requested as $person) {
+            $index = array_find_key($remaining, static fn (Attendee $existing): bool => $existing->matchesPerson($person));
+            if ($index !== null) {
+                unset($remaining[$index]);
+                $matches++;
+            }
+        }
+        return $matches;
+    }
+
     public function countActive(): int
     {
         return count(array_filter(

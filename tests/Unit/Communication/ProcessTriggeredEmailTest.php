@@ -101,7 +101,7 @@ test('passes each template target to the email body renderer', function (): void
     $processor->trigger(EmailTrigger::BOOKING_CONFIRMED_MANUAL, $bookingId);
 });
 
-test('sends customer and admin emails when a booking is manually confirmed', function () {
+test('sends separate customer and admin emails for booking outcomes', function (EmailTrigger $trigger, EmailTemplateKey $adminKey) {
     $event = FakeEventFactory::create(209);
     $bookingRepository = FakeBookingRepository::empty();
     $bookingId = $bookingRepository->save(FakeMailBookingFactory::create($event->id));
@@ -113,21 +113,34 @@ test('sends customer and admin emails when a booking is manually confirmed', fun
         FakeTransactionRepository::empty(),
         $emailSender,
         new FakeEmailTemplateOverrideStore([
-            EmailTemplateKey::ADMIN_BOOKING_CONFIRMED_MANUAL->value => [
+            $adminKey->value => [
                 'recipientConfig' => ['sendToBookingAdmin' => true, 'sendToWpAdmin' => false],
             ],
         ]),
         bookingOptions: new FakeBookingOptions(adminNotificationEmail: Email::tryFrom('admin@example.com')),
     );
 
-    $result = $processor->trigger(EmailTrigger::BOOKING_CONFIRMED_MANUAL, $bookingId);
+    $result = $processor->trigger($trigger, $bookingId);
 
     expect($result->deliveries)->toHaveCount(2)
         ->and(array_map(static fn ($email) => $email->to->toString(), $emailSender->sentEmails))
         ->toBe(['booking@example.test', 'admin@example.com'])
-        ->and($result->deliveries[1]->key)->toBe(EmailTemplateKey::ADMIN_BOOKING_CONFIRMED_MANUAL)
+        ->and($result->deliveries[1]->key)->toBe($adminKey)
         ->and($result->deliveries[1]->status)->toBe(BookingEmailDeliveryResult::STATUS_SENT);
-});
+
+    $adminMail = $emailSender->sentEmails[1];
+    expect($adminMail->body)->toContain('BOOK-MAIL-1001', $event->name)
+        ->not->toContain('{{', 'ctx_events_booking_payment');
+
+    if ($trigger !== EmailTrigger::BOOKING_CONFIRMED_MANUAL) {
+        expect($adminMail->subject)->toContain('BOOK-MAIL-1001')
+            ->and($adminMail->body)->toContain('Max Mustermann', '50');
+    }
+})->with([
+    [EmailTrigger::BOOKING_CONFIRMED_MANUAL, EmailTemplateKey::ADMIN_BOOKING_CONFIRMED_MANUAL],
+    [EmailTrigger::BOOKING_CONFIRMED_ONLINE, EmailTemplateKey::ADMIN_BOOKING_CONFIRMED_ONLINE],
+    [EmailTrigger::BOOKING_PAYMENT_FAILED, EmailTemplateKey::ADMIN_BOOKING_PAYMENT_FAILED],
+]);
 
 test('only sends admin mail to the responsible person when the event requires it', function () {
     $event = FakeEventFactory::create(208);
@@ -647,4 +660,24 @@ test('falls back to the shared reply address when the responsible person has no 
     );
     $processor->trigger(EmailTrigger::BOOKING_PENDING_MANUAL, $bookingId);
     expect($sender->lastEmail?->replyTo?->toString())->toBe('general@example.test');
+});
+
+test('a customer reminder does not repeat the admin confirmation', function (): void {
+    $event = FakeEventFactory::create(212);
+    $bookings = FakeBookingRepository::empty();
+    $id = $bookings->save(FakeMailBookingFactory::create($event->id));
+    $sender = new FakeEmailSender();
+    $processor = makeTriggeredEmailProcessor(
+        $bookings, FakeEventRepository::one($event), FakeAttendeeRepository::empty(),
+        FakeTransactionRepository::empty(), $sender,
+        overrideStore: new FakeEmailTemplateOverrideStore([
+            EmailTemplateKey::ADMIN_BOOKING_CONFIRMED_ONLINE->value => [
+                'recipientConfig' => ['customRecipients' => ['admin@example.test']],
+            ],
+        ]),
+    );
+    $processor->trigger(EmailTrigger::BOOKING_CONFIRMED_ONLINE, $id, onlyTarget: \Contexis\Events\Communication\Domain\Enums\EmailTarget::CUSTOMER);
+
+    expect($sender->sentEmails)->toHaveCount(1)
+        ->and($sender->sentEmails[0]->to->toString())->toBe('booking@example.test');
 });

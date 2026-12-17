@@ -149,7 +149,10 @@ export type SectionId =
 	| 'payment'
 	| 'success';
 
+export type ExistingBookingNotice = 'check_email' | 'overlap';
+
 export type SubmitResult =
+	| { type: 'existing'; notice: ExistingBookingNotice }
 	| {
 			type: 'success';
 			reference: string;

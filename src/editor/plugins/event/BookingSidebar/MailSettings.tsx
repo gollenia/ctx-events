@@ -63,7 +63,7 @@ const MailSettings = ({ meta, updateMeta }: BookingSidebarProps) => {
 		sort: { field: 'label', direction: 'asc' },
 		filters: [],
 		titleField: 'label',
-		fields: ['label', 'target', 'trigger', 'scope', 'enabled'],
+		fields: ['label', 'target', 'description', 'scope', 'enabled'],
 	});
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
@@ -182,13 +182,11 @@ const MailSettings = ({ meta, updateMeta }: BookingSidebarProps) => {
 				),
 			},
 			{
-				id: 'trigger',
-				label: __('Trigger', 'ctx-events'),
+				id: 'description',
+				label: __('Description', 'ctx-events'),
 				enableSorting: true,
 				render: (item: MailSettingsTableRow) => (
-					<code className="events-booking-mail-table__trigger">
-						{item.trigger}
-					</code>
+					<span>{item.description}</span>
 				),
 			},
 			{
@@ -301,7 +299,7 @@ const MailSettings = ({ meta, updateMeta }: BookingSidebarProps) => {
 					isFullScreen={true}
 					className="events-booking-mail-settings-modal-shell"
 				>
-					<Flex direction="column" gap={4}>
+					<div className="events-booking-mail-settings-content">
 						{transfer.error && <Notice status="error" onRemove={transfer.clearError}>{transfer.error}</Notice>}
 						{resetTemplate && <ConfirmTemplateReset eventSpecific onClose={() => setResetTemplate(null)} onConfirm={handleReset} />}
 						{loading ? <Spinner /> : null}
@@ -387,12 +385,16 @@ const MailSettings = ({ meta, updateMeta }: BookingSidebarProps) => {
 								/>
 							</Suspense>
 						) : null}
-						{view === 'list' && <Flex justify="flex-end">
-							<Button variant="secondary" onClick={closeModal}>
+						{view === 'list' && (
+							<Button
+								className="events-booking-mail-settings-close"
+								variant="secondary"
+								onClick={closeModal}
+							>
 								{__('Close', 'ctx-events')}
 							</Button>
-						</Flex>}
-					</Flex>
+						)}
+					</div>
 				</Modal>
 			) : null}
 		</>

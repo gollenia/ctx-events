@@ -1,6 +1,7 @@
 import { Dialog } from '@contexis/wp-ui/dialog';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { ExistingBookingSection } from './sections/ExistingBookingSection';
 import { BookingAccordion } from './BookingAccordion';
 import { useBookingData } from './hooks/useBookingData';
 import { useSubmitBooking } from './hooks/useSubmitBooking';
@@ -8,6 +9,7 @@ import type {
 	AttendeePayload,
 	BookingPayment,
 	BookingState,
+	ExistingBookingNotice,
 	PaymentReturnStatus,
 	PaymentStateUpdates,
 	SectionId,
@@ -83,7 +85,8 @@ export default function Booking({
 	>('unknown');
 	const [successPaymentStatus, setSuccessPaymentStatus] =
 		useState<PaymentReturnStatus | null>(null);
-	const { state: dataState, load } = useBookingData(postId);
+	const [notice, setNotice] = useState<ExistingBookingNotice | null>(null);
+	const { state: dataState, load, reset } = useBookingData(postId);
 	const { status: submitStatus, submit } = useSubmitBooking();
 
 	useEffect(() => {
@@ -132,12 +135,15 @@ export default function Booking({
 	}, [initialPostId, initialReturnState]);
 
 	useEffect(() => {
+		if (postId === null) return;
+
 		if (skipNextPostResetRef.current) {
 			skipNextPostResetRef.current = false;
 			return;
 		}
 
 		setBookingState(initialState());
+		setNotice(null);
 		setSuccessRef(null);
 		setSuccessPayment(null);
 		setSuccessCustomerEmailStatus('unknown');
@@ -151,8 +157,10 @@ export default function Booking({
 	}, [postId, isOpen, dataState.status, load]);
 
 	function handleClose() {
+		reset();
 		setIsOpen(false);
 		setBookingState(initialState());
+		setNotice(null);
 		setSuccessRef(null);
 		setSuccessPayment(null);
 		setSuccessCustomerEmailStatus('unknown');
@@ -200,6 +208,16 @@ export default function Booking({
 		advanceTo(hasAttendees ? 'attendees' : 'booking', 'tickets');
 	}
 
+	function handleAttendeeRemove(attendees: AttendeePayload[]) {
+		setBookingState((prev) => ({
+			...prev,
+			attendees,
+			completedSections: new Set<SectionId>(attendees.length ? ['tickets'] : []),
+			openSection: attendees.length ? 'attendees' : 'tickets',
+			couponCheckResult: null,
+		}));
+	}
+
 	function handleAttendeesDone(attendees: AttendeePayload[]) {
 		setBookingState((prev) => {
 			const completedSections = new Set(prev.completedSections);
@@ -226,7 +244,17 @@ export default function Booking({
 		});
 	}
 
+	function reviewParticipants() {
+		setNotice(null);
+		reset();
+		handleToggleSection('attendees');
+	}
+
 	function handleResult(result: SubmitResult) {
+		if (result.type === 'existing') {
+			setNotice(result.notice);
+			return;
+		}
 		if (result.type === 'success') {
 			setSuccessRef(result.reference);
 			setSuccessPayment(result.payment);
@@ -287,6 +315,8 @@ export default function Booking({
 							<p className="booking-error" role="alert">
 								{dataState.message}
 							</p>
+						) : notice ? (
+							<ExistingBookingSection notice={notice} onClose={handleClose} onEdit={reviewParticipants} />
 						) : (
 							<BookingAccordion
 								data={dataState.data}
@@ -301,6 +331,7 @@ export default function Booking({
 								onTicketChange={handleTicketChange}
 								onTicketsDone={handleTicketsDone}
 								onAttendeesDone={handleAttendeesDone}
+								onAttendeeRemove={handleAttendeeRemove}
 								onRegistrationDone={handleRegistrationDone}
 								onSubmit={submit}
 								onResult={handleResult}
