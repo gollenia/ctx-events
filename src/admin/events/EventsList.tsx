@@ -2,7 +2,6 @@ import PostTable from '@events/datatable/DataTable';
 import type { DataFilterField, DataViewConfig } from '@events/datatable/types';
 
 import { __ } from '@wordpress/i18n';
-import { Button, ButtonGroup } from '@wordpress/components';
 import { useState } from '@wordpress/element';
 import type { TimeScope } from '../../types/types';
 
@@ -57,8 +56,6 @@ const EventsList = () => {
 		defaultView,
 	);
 
-	console.log('EventsList view', view);
-
 	const { events, loading, statusItems, pagination, markDetached, removeOccurrence, effectiveAuthorScope } = useFetchEvents(view, authorScope);
 	const selectAuthorScope = (scope: 'mine' | 'all') => {
 		setAuthorScope(scope);
@@ -71,7 +68,7 @@ const EventsList = () => {
 		}));
 	};
 
-	const handeViewChange = (updates: Partial<DataViewConfig>) => {
+	const handleViewChange = (updates: Partial<DataViewConfig>) => {
 		setView((prev) => {
 			const nextView = { ...prev, ...updates };
 			if (updates.filters || updates.search !== undefined || updates.showRecurrences !== undefined) {
@@ -89,7 +86,7 @@ const EventsList = () => {
 			actions={createActions(markDetached, removeOccurrence)}
 			selectable
 			search={true}
-			onChangeView={handeViewChange}
+			onChangeView={handleViewChange}
 			paginationInfo={pagination}
 			isLoading={loading}
 			searchLabel={__('Search Events...', 'ctx-events')}
@@ -97,17 +94,28 @@ const EventsList = () => {
 			title={__('Events', 'ctx-events')}
 			createLink="/wp-admin/post-new.php?post_type=ctx-event"
 			createLinkLabel={__('New Event', 'ctx-events')}
+			screenOptions={
+				<fieldset className="screen-options">
+					<legend>{__('Event author', 'ctx-events')}</legend>
+					{(['mine', 'all'] as const).map((scope) => (
+						<label key={scope}>
+							<input
+								type="radio"
+								name="ctx-events-author-scope"
+								value={scope}
+								checked={effectiveAuthorScope === scope}
+								onChange={() => selectAuthorScope(scope)}
+							/>
+							{scope === 'mine'
+								? __('My events', 'ctx-events')
+								: __('All events', 'ctx-events')}
+						</label>
+					))}
+				</fieldset>
+			}
 			views={[{ id: 'calender', label: __('Calendar', 'ctx-events') }]}
 		>
 			<PostTable.Header />
-			<ButtonGroup className="ctx-events-author-scope" aria-label={__('Event author', 'ctx-events')}>
-				<Button variant={effectiveAuthorScope === 'mine' ? 'primary' : 'secondary'} onClick={() => selectAuthorScope('mine')}>
-					{__('My events', 'ctx-events')}
-				</Button>
-				<Button variant={effectiveAuthorScope === 'all' ? 'primary' : 'secondary'} onClick={() => selectAuthorScope('all')}>
-					{__('All events', 'ctx-events')}
-				</Button>
-			</ButtonGroup>
 
 			{view.type === 'calender' ? (
 				<EventCalendarView

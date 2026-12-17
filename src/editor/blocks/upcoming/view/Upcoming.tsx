@@ -89,11 +89,11 @@ function Upcoming({ attributes }: Props) {
 		}
 
 		for (const categoryId of selectedCategory) {
-			params.append('categories', String(categoryId));
+			params.append('categories[]', String(categoryId));
 		}
 
 		for (const tagId of selectedTags) {
-			params.append('tags', String(tagId));
+			params.append('tags[]', String(tagId));
 		}
 
 		if (selectedLocation) {

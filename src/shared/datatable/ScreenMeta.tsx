@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { __ } from '@wordpress/i18n';
 import { useDataTable } from './DataTableContext';
 import type {
@@ -7,6 +8,7 @@ import type {
 } from './types';
 
 interface ScreenMetaProps {
+	children?: ReactNode;
 	context: string;
 	fields: Array<DataFieldConfig>;
 	view: DataViewConfig;
@@ -15,6 +17,7 @@ interface ScreenMetaProps {
 }
 
 const ScreenMeta = ({
+	children,
 	context,
 	fields,
 	view,
@@ -87,6 +90,7 @@ const ScreenMeta = ({
 							{__('Show recurring occurrences', 'ctx-events')}
 						</label>
 					</fieldset>}
+					{children}
 					{showViews && (
 						<fieldset className="views">
 							<legend>{__('Views', 'ctx-events')}</legend>
@@ -120,7 +124,7 @@ const ScreenMeta = ({
 	);
 };
 
-const DataTableScreenMeta = () => {
+const DataTableScreenMeta = ({ children }: { children?: ReactNode }) => {
 	const { screenMetaContext, view, onChangeView, fields, views } =
 		useDataTable();
 	return (
@@ -130,7 +134,9 @@ const DataTableScreenMeta = () => {
 			view={view}
 			onChangeView={onChangeView}
 			views={views}
-		/>
+		>
+			{children}
+		</ScreenMeta>
 	);
 };
 

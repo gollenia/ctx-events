@@ -36,6 +36,7 @@ interface DataTableProps<T> {
 	createLinkLabel?: string;
 	children?: React.ReactNode;
 	screenMeta?: boolean;
+	screenOptions?: React.ReactNode;
 	views?: Array<DataViewOption>;
 }
 
@@ -77,6 +78,7 @@ const DataTable: DataTableComponent = <T extends object>({
 	createLinkLabel,
 	children,
 	screenMeta = true,
+	screenOptions,
 	views,
 }: DataTableProps<T>) => {
 	const [screenMetaContext, setScreenMetaContext] = useState('');
@@ -105,7 +107,7 @@ const DataTable: DataTableComponent = <T extends object>({
 		>
 			{screenMeta && (
 				<>
-					<DataTableScreenMeta />
+					<DataTableScreenMeta>{screenOptions}</DataTableScreenMeta>
 					<DataTableScreenMetaLinks />
 				</>
 			)}

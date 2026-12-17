@@ -22,8 +22,7 @@ export function BookingGraph({ bookingSummary }: Props) {
 	return (
 		<div>
 			<span className="ctx-booking-graph__label">
-				{approved} {__('booked', 'ctx-events')} / {pending}{' '}
-				{__('pending', 'ctx-events')}
+				{approved}&nbsp;{__('booked', 'ctx-events')} / {pending}&nbsp;{__('pending', 'ctx-events')}
 			</span>
 			<div
 				className="ctx-booking-graph"

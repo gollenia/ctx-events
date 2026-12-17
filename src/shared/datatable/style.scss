@@ -2,6 +2,13 @@
 	padding: 10px 20px 0px 2px;
 	margin: 0;
 
+	// WordPress marks the checkbox cell on desktop and the entire row on mobile.
+	@media screen and (min-width: 783px) {
+		.plugins > tbody > tr.active > td:first-child:not(.check-column) {
+			border-inline-start: 4px solid var(--wp-admin-theme-color);
+		}
+	}
+
 	.check-field {
 		width: 24px !important;
 		padding-left: 0;

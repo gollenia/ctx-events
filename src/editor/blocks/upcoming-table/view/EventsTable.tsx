@@ -42,8 +42,8 @@ export default function EventsTable({ attributes }: Props) {
 		if (attributes.includeRecurring !== false)
 			params.set('with_recurrences', 'true');
 		for (const id of attributes.selectedCategory)
-			params.append('categories', String(id));
-		for (const id of attributes.selectedTags) params.append('tags', String(id));
+			params.append('categories[]', String(id));
+		for (const id of attributes.selectedTags) params.append('tags[]', String(id));
 		if (attributes.selectedLocation)
 			params.set('location', String(attributes.selectedLocation));
 

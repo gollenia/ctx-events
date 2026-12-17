@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.5.2
+
+### Changed
+
+- Move the choice between My events and All events to Screen Options in the event overview.
+- Place the test email button beside the recipient field when space permits. Show success and error messages in a Gutenberg snackbar for three seconds.
+
+### Fixed
+
+- Preserve all selected tags and categories in Upcoming and Upcoming Table. Events match any selected tag and any selected category when both filters are set.
+- Keep booking counts and availability bars within narrow table cells.
+- Restore the active row indicator in plugin-style tables without checkboxes and show it for enabled email templates in the event editor.
+
 ## 1.5.1
 
 ### Changed

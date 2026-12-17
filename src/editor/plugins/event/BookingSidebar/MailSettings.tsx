@@ -211,6 +211,7 @@ const MailSettings = ({ meta, updateMeta }: BookingSidebarProps) => {
 			},
 			{
 				id: 'enabled',
+				isPluginStatus: true,
 				label: __('Enabled', 'ctx-events'),
 				render: (item: MailSettingsTableRow) => <ToggleControl label={<span className="screen-reader-text">{item.label}: {__('Enabled', 'ctx-events')}</span>} checked={item.enabled} onChange={(enabled) => updateOverride({ ...item, enabled })} />,
 			},
